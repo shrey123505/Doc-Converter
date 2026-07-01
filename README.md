@@ -1,76 +1,66 @@
-# DocConvert — Document Converter & PDF Editor
+# 📄 DocConvert — Document Converter & PDF Editor
 
-A local web app for converting documents (PDF, images, PowerPoint, Word) and editing PDFs with text overlays.
+A cloud-ready web app for converting documents (PDF, Images, PowerPoint, Word) and editing PDFs. Fully containerized with Docker for easy deployment on any cloud platform.
 
-## Features
+🚀 **Live Demo:** [https://doc-converter-y7yo.onrender.com](https://doc-converter-y7yo.onrender.com)
 
-### Converters
-- **Image → PDF** — Combine multiple images into one PDF
-- **PDF → Images** — Export pages as PNG (ZIP)
-- **PDF → PowerPoint** — One slide per page
-- **PowerPoint → PDF** — Requires PowerPoint (Windows) or LibreOffice
-- **Image → PowerPoint** — Slideshow from images
-- **PDF → Word** — Convert to editable DOCX
-- **Merge PDFs** — Combine multiple PDFs
-- **Split PDF** — Split into single-page PDFs (ZIP)
-- **Compress PDF** — Reduce file size
+---
 
-### PDF Editor
-- Upload and preview PDF pages
-- Extract text from each page
-- Add text overlays at custom positions
-- Download edited PDF
+## ✨ Features
 
-## Setup
+### 🔄 Converters
 
-```bash
-cd document-converter-app
+- **Word → PDF:** Convert editable DOCX to PDF (Powered by LibreOffice).
+- **PowerPoint → PDF:** Convert PPT/PPTX to PDF.
+- **Image → PDF:** Combine multiple images into one PDF document.
+- **PDF → Images:** Export PDF pages as high-quality PNGs (ZIP).
+- **PDF → PowerPoint:** Convert PDF pages into presentation slides.
+- **Image → PowerPoint:** Create a slideshow from multiple images.
+- **PDF → Word:** Convert PDF back to an editable DOCX format.
+- **Merge PDFs:** Combine multiple PDFs into a single file.
+- **Split PDF:** Split a PDF into single-page PDFs (ZIP).
+- **Compress PDF:** Reduce PDF file size.
+- **OCR (Optical Character Recognition):** Extract text from images or scanned PDFs (Powered by Tesseract).
 
-# Activate virtual environment (if using venv)
-venv\Scripts\activate        # Windows
-# source venv/bin/activate   # macOS/Linux
+### ✏️ PDF Editor
 
-# Install dependencies
-pip install -r requirements.txt
+- Upload and preview PDF pages in the browser.
+- Extract text from each page.
+- Add text overlays at custom positions.
+- Download the edited PDF instantly.
 
-# Run the app
-python app.py
-```
+---
 
-Open **http://localhost:5000** in your browser.
+## ☁️ Cloud Deployment (Recommended)
 
-## PPT → PDF notes
+This app is pre-configured for cloud deployment using **Docker**. It automatically handles heavy OS-level dependencies like `LibreOffice` and `Tesseract OCR`.
 
-- **Windows:** Uses Microsoft PowerPoint if installed (via COM). Falls back to LibreOffice.
-- **Other OS:** Install [LibreOffice](https://www.libreoffice.org/) and ensure `soffice` is on your PATH.
+1. Fork or clone this repository.
+2. Create a new Web Service on platforms like **Render**, **Railway**, or **Heroku**.
+3. Connect your repository. The platform will automatically detect the `Dockerfile`, build the image, and deploy the app.
 
-## Optional: PPT on Windows with COM
+### 📂 Project Structure
 
-For PowerPoint → PDF on Windows without LibreOffice:
-
-```bash
-pip install comtypes
-```
-
-## Project structure
-
-```
 document-converter-app/
-├── app.py                  # Flask server & API routes
-├── requirements.txt
+├── app.py # Flask server & API routes
+├── Dockerfile # Docker config for cloud deployment
+├── requirements.txt # Python dependencies
 ├── converters/
-│   ├── pdf_converter.py    # PDF/image/merge/split/compress
-│   ├── ppt_converter.py    # PPT conversions
-│   └── pdf_editor.py       # Text extract & overlay
+│ ├── docx_converter.py # Word conversions
+│ ├── ocr_converter.py # Text extraction via Tesseract
+│ ├── pdf_converter.py # PDF/image/merge/split/compress
+│ ├── ppt_converter.py # PPT conversions
+│ └── pdf_editor.py # Text extract & overlay
 ├── templates/
-│   └── index.html
+│ └── index.html # Frontend HTML
 └── static/
-    ├── css/style.css
-    └── js/app.js
-```
+├── css/style.css
+└── js/app.js # Frontend logic
 
-## Limits
+### ⚠️ Limits & Notes
 
-- Max upload size: 100 MB per request
-- PDF → PPT creates image-based slides (text is not editable in PowerPoint)
-- Files are stored temporarily during processing and deleted afterward
+Max upload size: 100 MB per request.
+
+PDF → PPT: Creates image-based slides (text is not editable in PowerPoint).
+
+Privacy: Files are processed dynamically, stored temporarily during conversion, and deleted immediately afterward. No user data is retained.

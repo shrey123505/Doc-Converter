@@ -1,7 +1,7 @@
-# python:3.10-slim image se base image banayein
+# python:3.10-slim image to base image 
 FROM python:3.10-slim
 
-# System me LibreOffice (Word/PPT ke liye) and Tesseract (OCR) install 
+# System me LibreOffice (Word/PPT) and Tesseract (OCR) install 
 RUN apt-get update && apt-get install -y \
     libreoffice \
     tesseract-ocr \
@@ -18,8 +18,8 @@ RUN pip install --no-cache-dir -r requirements.txt
 # Copy the rest of the application code
 COPY . .
 
-# server ko 5000 port pe expose karein
+# select port 5000 for the Flask app
 EXPOSE 5000
 
-# CMD command se Flask app ko run karein
+# run the Flask app
 CMD ["python", "app.py"]
