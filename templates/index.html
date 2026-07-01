@@ -304,63 +304,6 @@
           </div>
         </div>
       </section>
-
-      <!-- ═══ WATERMARK REMOVER ═══ -->
-      <section id="panel-watermark" class="panel">
-        <div class="panel-head">
-          <h2>Watermark Remover</h2>
-          <p>
-            Draw a box over the watermark area on each page, then download the
-            cleaned PDF.
-          </p>
-        </div>
-
-        <div id="wm-upload-area">
-          <div class="drop-zone" id="wm-drop">
-            <input type="file" id="wm-file-input" accept=".pdf" />
-            <div class="dz-label">Drop PDF to remove watermarks</div>
-          </div>
-          <div class="status" id="wm-upload-status"></div>
-        </div>
-
-        <div id="wm-workspace" class="editor-layout" style="display: none">
-          <div class="editor-main">
-            <div class="wm-toolbar">
-              <button class="btn-sm active" id="wm-draw-btn">Draw Area</button>
-              <button class="btn-sm" id="wm-clear-page-btn">
-                Clear This Page
-              </button>
-            </div>
-            <div class="editor-preview-wrap">
-              <div class="page-viewport" id="wm-viewport">
-                <img id="wm-preview" src="" alt="Page preview" />
-                <canvas id="wm-canvas"></canvas>
-                <div class="region-layer" id="wm-regions"></div>
-              </div>
-            </div>
-            <div class="page-nav">
-              <button id="wm-prev" disabled>← Prev</button>
-              <span id="wm-indicator">Page 1 of 1</span>
-              <button id="wm-next">Next →</button>
-            </div>
-            <p class="editor-hint">
-              💡 Click and drag on the page to mark watermark areas.
-            </p>
-          </div>
-
-          <div class="editor-sidebar">
-            <h3>Marked Areas</h3>
-            <ul class="edit-list" id="wm-region-list"></ul>
-            <div class="editor-actions">
-              <button class="btn" id="wm-save-btn">Download Clean PDF</button>
-              <button class="btn btn-secondary" id="wm-new-btn">
-                Open New PDF
-              </button>
-            </div>
-            <div class="status" id="wm-status"></div>
-          </div>
-        </div>
-      </section>
     </main>
 
     <footer>DocConvert — Files processed locally and deleted after use.</footer>
