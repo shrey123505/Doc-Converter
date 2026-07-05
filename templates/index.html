@@ -3,310 +3,425 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>DocConvert — Convert, Edit & Clean PDFs</title>
+    <title>DocConvert - Convert, Edit and Optimize PDFs</title>
     <link rel="stylesheet" href="/static/css/style.css" />
   </head>
   <body>
     <header class="app-header">
       <div class="header-inner">
-        <div class="logo">📄</div>
-        <div>
-          <h1>DocConvert</h1>
-          <p>Convert documents · Edit PDF text</p>
-        </div>
+        <a class="brand" href="/" aria-label="DocConvert home">
+          <span class="brand-mark">DC</span>
+          <span>
+            <strong>DocConvert</strong>
+            <small>Document tools for busy teams</small>
+          </span>
+        </a>
+
+        <nav class="main-nav" role="tablist" aria-label="Primary tools">
+          <button class="nav-btn active" data-panel="convert" role="tab" aria-selected="true">
+            Converters
+          </button>
+          <button class="nav-btn" data-panel="editor" role="tab" aria-selected="false">
+            PDF Text Editor
+          </button>
+        </nav>
       </div>
     </header>
 
-    <nav class="main-nav" role="tablist">
-      <button class="nav-btn active" data-panel="convert" role="tab">
-        Converters
-      </button>
-      <button class="nav-btn" data-panel="editor" role="tab">PDF Text Editor</button>
-    </nav>
-
-    <main class="container">
-      <!-- ═══ CONVERTERS ═══ -->
-      <section id="panel-convert" class="panel active">
-        <div class="panel-head">
-          <h2>Document Converters</h2>
-          <p>Upload a file, convert instantly, and download the result.</p>
-        </div>
-
-        <div class="section-label">Office</div>
-        <div class="tools-grid">
-          <div class="tool-card" data-tool="word-to-pdf">
-            <div class="tool-badge">New</div>
-            <div class="tool-icon">📃</div>
-            <h3>Word → PDF</h3>
-            <p>Convert DOC/DOCX to PDF.</p>
-            <div class="drop-zone" data-multiple="false">
-              <input type="file" accept=".doc,.docx" />
-              <div class="dz-label">Drop Word file here</div>
-            </div>
-            <ul class="file-list"></ul>
-            <button class="btn convert-btn" disabled>Convert to PDF</button>
-            <div class="status"></div>
-          </div>
-          <div class="tool-card" data-tool="pdf-to-docx">
-            <div class="tool-icon">📝</div>
-            <h3>PDF → Word</h3>
-            <p>Convert PDF to editable DOCX.</p>
-            <div class="drop-zone" data-multiple="false">
-              <input type="file" accept=".pdf" />
-              <div class="dz-label">Drop PDF here</div>
-            </div>
-            <ul class="file-list"></ul>
-            <button class="btn convert-btn" disabled>Convert to Word</button>
-            <div class="status"></div>
-          </div>
-          <div class="tool-card" data-tool="ppt-to-pdf">
-            <div class="tool-icon">📑</div>
-            <h3>PowerPoint → PDF</h3>
-            <p>Convert PPT/PPTX to PDF.</p>
-            <div class="drop-zone" data-multiple="false">
-              <input type="file" accept=".ppt,.pptx" />
-              <div class="dz-label">Drop PPT here</div>
-            </div>
-            <ul class="file-list"></ul>
-            <button class="btn convert-btn" disabled>Convert to PDF</button>
-            <div class="status"></div>
-          </div>
-          <div class="tool-card" data-tool="pdf-to-ppt">
-            <div class="tool-icon">📊</div>
-            <h3>PDF → PowerPoint</h3>
-            <p>One slide per PDF page.</p>
-            <div class="drop-zone" data-multiple="false">
-              <input type="file" accept=".pdf" />
-              <div class="dz-label">Drop PDF here</div>
-            </div>
-            <ul class="file-list"></ul>
-            <button class="btn convert-btn" disabled>Convert to PPT</button>
-            <div class="status"></div>
-          </div>
-        </div>
-
-        <div class="section-label">PDF Tools</div>
-        <div class="tools-grid">
-          <div class="tool-card" data-tool="merge-pdf">
-            <div class="tool-icon">🔗</div>
-            <h3>Merge PDFs</h3>
-            <p>Combine 2+ PDFs into one.</p>
-            <div class="drop-zone" data-multiple="true">
-              <input type="file" accept=".pdf" multiple />
-              <div class="dz-label">Drop multiple PDFs</div>
-            </div>
-            <ul class="file-list"></ul>
-            <button class="btn convert-btn" disabled>Merge PDFs</button>
-            <div class="status"></div>
-          </div>
-          <div class="tool-card" data-tool="split-pdf">
-            <div class="tool-icon">✂️</div>
-            <h3>Split PDF</h3>
-            <p>Each page as separate PDF (ZIP).</p>
-            <div class="drop-zone" data-multiple="false">
-              <input type="file" accept=".pdf" />
-              <div class="dz-label">Drop PDF here</div>
-            </div>
-            <ul class="file-list"></ul>
-            <button class="btn convert-btn" disabled>Split PDF</button>
-            <div class="status"></div>
-          </div>
-          <div class="tool-card" data-tool="compress-pdf">
-            <div class="tool-icon">🗜️</div>
-            <h3>Compress PDF</h3>
-            <p>Reduce PDF file size.</p>
-            <div class="drop-zone" data-multiple="false">
-              <input type="file" accept=".pdf" />
-              <div class="dz-label">Drop PDF here</div>
-            </div>
-            <ul class="file-list"></ul>
-            <button class="btn convert-btn" disabled>Compress PDF</button>
-            <div class="status"></div>
-          </div>
-          <div class="tool-card" data-tool="pdf-ocr">
-            <div class="tool-badge">OCR</div>
-            <div class="tool-icon">🔍</div>
-            <h3>PDF OCR</h3>
-            <p>Extract text from scanned PDFs.</p>
-            <div class="drop-zone" data-multiple="false">
-              <input type="file" accept=".pdf" />
-              <div class="dz-label">Drop scanned PDF</div>
-            </div>
-            <div class="ocr-mode">
-              <label
-                ><input type="radio" name="pdf-ocr-mode" value="text" checked />
-                Text (.txt)</label
-              >
-              <label
-                ><input type="radio" name="pdf-ocr-mode" value="pdf" />
-                Searchable PDF</label
-              >
-            </div>
-            <ul class="file-list"></ul>
-            <button class="btn convert-btn" disabled>Run OCR</button>
-            <div class="status"></div>
-          </div>
-        </div>
-
-        <!-- Delete Pages — full-width interactive tool -->
-        <div class="section-label">Delete PDF Pages</div>
-        <div class="tool-panel-wide" id="delete-pages-tool">
-          <div class="tool-panel-head">
-            <div class="tool-icon">🗑️</div>
-            <div>
-              <h3>Delete PDF Pages</h3>
-              <p>Upload a PDF, select pages to remove, then download.</p>
-            </div>
-          </div>
-          <div id="delete-upload">
-            <div class="drop-zone" id="delete-drop">
-              <input type="file" id="delete-input" accept=".pdf" />
-              <div class="dz-label">Drop PDF or click to browse</div>
-            </div>
-            <div class="status" id="delete-upload-status"></div>
-          </div>
-          <div id="delete-workspace" style="display: none">
-            <div class="delete-toolbar">
-              <button class="btn-sm" id="delete-select-all">Select All</button>
-              <button class="btn-sm" id="delete-clear-all">Clear</button>
-              <span id="delete-count-label">0 pages selected</span>
-            </div>
-            <div class="page-thumb-grid" id="delete-thumb-grid"></div>
-            <button class="btn" id="delete-run-btn" disabled>
-              Delete Selected & Download
-            </button>
-            <button class="btn btn-secondary" id="delete-reset-btn">
-              Upload New PDF
-            </button>
-            <div class="status" id="delete-status"></div>
-          </div>
-        </div>
-
-        <div class="section-label">Images</div>
-        <div class="tools-grid">
-          <div class="tool-card" data-tool="image-to-pdf">
-            <div class="tool-icon">🖼️</div>
-            <h3>Image → PDF</h3>
-            <p>Combine images into one PDF.</p>
-            <div class="drop-zone" data-multiple="true">
-              <input type="file" accept="image/*" multiple />
-              <div class="dz-label">Drop images here</div>
-            </div>
-            <ul class="file-list"></ul>
-            <button class="btn convert-btn" disabled>Convert to PDF</button>
-            <div class="status"></div>
-          </div>
-          <div class="tool-card" data-tool="pdf-to-images">
-            <div class="tool-icon">📄</div>
-            <h3>PDF → Images</h3>
-            <p>Export pages as PNG (ZIP).</p>
-            <div class="drop-zone" data-multiple="false">
-              <input type="file" accept=".pdf" />
-              <div class="dz-label">Drop PDF here</div>
-            </div>
-            <ul class="file-list"></ul>
-            <button class="btn convert-btn" disabled>Convert to Images</button>
-            <div class="status"></div>
-          </div>
-          <div class="tool-card" data-tool="image-to-ppt">
-            <div class="tool-icon">🎞️</div>
-            <h3>Image → PowerPoint</h3>
-            <p>Create slideshow from images.</p>
-            <div class="drop-zone" data-multiple="true">
-              <input type="file" accept="image/*" multiple />
-              <div class="dz-label">Drop images here</div>
-            </div>
-            <ul class="file-list"></ul>
-            <button class="btn convert-btn" disabled>Convert to PPT</button>
-            <div class="status"></div>
-          </div>
-          <div class="tool-card" data-tool="image-ocr">
-            <div class="tool-badge">OCR</div>
-            <div class="tool-icon">🔍</div>
-            <h3>Image OCR</h3>
-            <p>Extract text from photos/scans.</p>
-            <div class="drop-zone" data-multiple="false">
-              <input type="file" accept="image/*" />
-              <div class="dz-label">Drop image here</div>
-            </div>
-            <ul class="file-list"></ul>
-            <button class="btn convert-btn" disabled>Extract Text</button>
-            <div class="status"></div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ═══ PDF EDITOR ═══ -->
-      <section id="panel-editor" class="panel">
-        <div class="panel-head">
-          <h2>PDF Text Editor</h2>
-          <p>
-            Click any text on the page to select it, edit in the box, then save.
-          </p>
-        </div>
-
-        <div id="editor-upload-area">
-          <div class="drop-zone" id="editor-drop">
-            <input type="file" id="editor-file-input" accept=".pdf" />
-            <div class="dz-label">Drop PDF to start editing</div>
-          </div>
-          <div class="status" id="editor-upload-status"></div>
-        </div>
-
-        <div id="editor-workspace" class="editor-layout" style="display: none">
-          <div class="editor-main">
-            <div class="editor-preview-wrap">
-              <div class="page-viewport" id="page-viewport">
-                <img id="page-preview" src="" alt="Page preview" />
-                <div class="text-layer" id="text-layer"></div>
-              </div>
-            </div>
-            <div class="page-nav">
-              <button id="prev-page" disabled>← Prev</button>
-              <span id="page-indicator">Page 1 of 1</span>
-              <button id="next-page">Next →</button>
-            </div>
-            <p class="editor-hint">
-              💡 Click highlighted text blocks to select and edit them.
+    <main>
+      <section class="hero">
+        <div class="hero-inner">
+          <div class="hero-copy">
+            <span class="eyebrow">Fast PDF and document workflows</span>
+            <h1>Convert, organize and clean up documents in one simple workspace.</h1>
+            <p>
+              Upload files, choose a professional tool, and download polished results.
+              Your existing converters stay exactly where they should be: quick, clear and reliable.
             </p>
           </div>
-
-          <div class="editor-sidebar">
-            <h3>Selected Text</h3>
-            <div class="form-group">
-              <label>Original</label>
-              <input
-                type="text"
-                id="original-text"
-                readonly
-                placeholder="Click text on the page…"
-              />
+          <div class="hero-panel" aria-label="Available tool categories">
+            <div>
+              <strong>12</strong>
+              <span>Conversion tools</span>
             </div>
-            <div class="form-group">
-              <label>New text</label>
-              <textarea
-                id="edit-text"
-                placeholder="Type your changes here…"
-              ></textarea>
+            <div>
+              <strong>100 MB</strong>
+              <span>Upload limit</span>
             </div>
-            <button class="btn" id="apply-edit-btn" disabled>Apply Edit</button>
-
-            <h3 class="mt">Pending Edits</h3>
-            <ul class="edit-list" id="edit-list"></ul>
-
-            <div class="editor-actions">
-              <button class="btn" id="save-pdf-btn">Download Edited PDF</button>
-              <button class="btn btn-secondary" id="new-pdf-btn">
-                Open New PDF
-              </button>
+            <div>
+              <strong>Private</strong>
+              <span>Temporary processing</span>
             </div>
-            <div class="status" id="editor-status"></div>
           </div>
         </div>
       </section>
+
+      <div class="container">
+        <section id="panel-convert" class="panel active">
+          <div class="panel-head">
+            <div>
+              <span class="section-kicker">Choose a tool</span>
+              <h2>Popular document converters</h2>
+            </div>
+            <p>Drag a file into any card or click the upload area to browse.</p>
+          </div>
+
+          <div class="section-label">Most Used</div>
+          <div class="tools-grid featured-grid">
+            <article class="tool-card is-featured" data-tool="pdf-to-docx">
+              <div class="tool-card-top">
+                <div class="tool-icon icon-blue">PW</div>
+                <span class="tool-badge">Popular</span>
+              </div>
+              <h3>PDF to Word</h3>
+              <p>Turn a PDF into an editable DOCX file.</p>
+              <div class="drop-zone" data-multiple="false">
+                <input type="file" accept=".pdf" aria-label="Upload PDF for PDF to Word" />
+                <div class="dz-icon">Upload</div>
+                <div class="dz-label">Drop PDF here or click to browse</div>
+              </div>
+              <ul class="file-list" aria-live="polite"></ul>
+              <button class="btn convert-btn" disabled>Convert to Word</button>
+              <div class="status" aria-live="polite"></div>
+            </article>
+
+            <article class="tool-card is-featured" data-tool="word-to-pdf">
+              <div class="tool-card-top">
+                <div class="tool-icon icon-red">WP</div>
+                <span class="tool-badge">Office</span>
+              </div>
+              <h3>Word to PDF</h3>
+              <p>Convert DOC or DOCX documents to PDF.</p>
+              <div class="drop-zone" data-multiple="false">
+                <input type="file" accept=".doc,.docx" aria-label="Upload Word file" />
+                <div class="dz-icon">Upload</div>
+                <div class="dz-label">Drop Word file here or click to browse</div>
+              </div>
+              <ul class="file-list" aria-live="polite"></ul>
+              <button class="btn convert-btn" disabled>Convert to PDF</button>
+              <div class="status" aria-live="polite"></div>
+            </article>
+
+            <article class="tool-card is-featured" data-tool="image-to-pdf">
+              <div class="tool-card-top">
+                <div class="tool-icon icon-green">IP</div>
+                <span class="tool-badge">Multi-file</span>
+              </div>
+              <h3>Image to PDF</h3>
+              <p>Combine photos or scans into one PDF.</p>
+              <div class="drop-zone" data-multiple="true">
+                <input type="file" accept="image/*" multiple aria-label="Upload images" />
+                <div class="dz-icon">Upload</div>
+                <div class="dz-label">Drop images here or click to browse</div>
+              </div>
+              <ul class="file-list" aria-live="polite"></ul>
+              <button class="btn convert-btn" disabled>Convert to PDF</button>
+              <div class="status" aria-live="polite"></div>
+            </article>
+          </div>
+
+          <div class="section-label">PDF Tools</div>
+          <div class="tools-grid">
+            <article class="tool-card" data-tool="merge-pdf">
+              <div class="tool-card-top">
+                <div class="tool-icon icon-red">MG</div>
+              </div>
+              <h3>Merge PDF</h3>
+              <p>Combine two or more PDFs into one file.</p>
+              <div class="drop-zone" data-multiple="true">
+                <input type="file" accept=".pdf" multiple aria-label="Upload PDFs to merge" />
+                <div class="dz-icon">Upload</div>
+                <div class="dz-label">Drop multiple PDFs here</div>
+              </div>
+              <ul class="file-list" aria-live="polite"></ul>
+              <button class="btn convert-btn" disabled>Merge PDFs</button>
+              <div class="status" aria-live="polite"></div>
+            </article>
+
+            <article class="tool-card" data-tool="split-pdf">
+              <div class="tool-card-top">
+                <div class="tool-icon icon-orange">SP</div>
+              </div>
+              <h3>Split PDF</h3>
+              <p>Export each page as a separate PDF in a ZIP.</p>
+              <div class="drop-zone" data-multiple="false">
+                <input type="file" accept=".pdf" aria-label="Upload PDF to split" />
+                <div class="dz-icon">Upload</div>
+                <div class="dz-label">Drop PDF here or click to browse</div>
+              </div>
+              <ul class="file-list" aria-live="polite"></ul>
+              <button class="btn convert-btn" disabled>Split PDF</button>
+              <div class="status" aria-live="polite"></div>
+            </article>
+
+            <article class="tool-card" data-tool="compress-pdf">
+              <div class="tool-card-top">
+                <div class="tool-icon icon-teal">CP</div>
+              </div>
+              <h3>Compress PDF</h3>
+              <p>Reduce file size while keeping your PDF usable.</p>
+              <div class="drop-zone" data-multiple="false">
+                <input type="file" accept=".pdf" aria-label="Upload PDF to compress" />
+                <div class="dz-icon">Upload</div>
+                <div class="dz-label">Drop PDF here or click to browse</div>
+              </div>
+              <ul class="file-list" aria-live="polite"></ul>
+              <button class="btn convert-btn" disabled>Compress PDF</button>
+              <div class="status" aria-live="polite"></div>
+            </article>
+
+            <article class="tool-card" data-tool="pdf-ocr">
+              <div class="tool-card-top">
+                <div class="tool-icon icon-purple">OC</div>
+                <span class="tool-badge">OCR</span>
+              </div>
+              <h3>PDF OCR</h3>
+              <p>Extract text or create a searchable PDF.</p>
+              <div class="drop-zone" data-multiple="false">
+                <input type="file" accept=".pdf" aria-label="Upload scanned PDF for OCR" />
+                <div class="dz-icon">Upload</div>
+                <div class="dz-label">Drop scanned PDF here</div>
+              </div>
+              <div class="ocr-mode" aria-label="OCR output mode">
+                <label><input type="radio" name="pdf-ocr-mode" value="text" checked /> Text file</label>
+                <label><input type="radio" name="pdf-ocr-mode" value="pdf" /> Searchable PDF</label>
+              </div>
+              <ul class="file-list" aria-live="polite"></ul>
+              <button class="btn convert-btn" disabled>Run OCR</button>
+              <div class="status" aria-live="polite"></div>
+            </article>
+          </div>
+
+          <div class="section-label">Office and Images</div>
+          <div class="tools-grid">
+            <article class="tool-card" data-tool="ppt-to-pdf">
+              <div class="tool-card-top">
+                <div class="tool-icon icon-orange">PP</div>
+              </div>
+              <h3>PowerPoint to PDF</h3>
+              <p>Convert PPT or PPTX decks to PDF.</p>
+              <div class="drop-zone" data-multiple="false">
+                <input type="file" accept=".ppt,.pptx" aria-label="Upload PowerPoint file" />
+                <div class="dz-icon">Upload</div>
+                <div class="dz-label">Drop PPT file here</div>
+              </div>
+              <ul class="file-list" aria-live="polite"></ul>
+              <button class="btn convert-btn" disabled>Convert to PDF</button>
+              <div class="status" aria-live="polite"></div>
+            </article>
+
+            <article class="tool-card" data-tool="pdf-to-ppt">
+              <div class="tool-card-top">
+                <div class="tool-icon icon-purple">PT</div>
+              </div>
+              <h3>PDF to PowerPoint</h3>
+              <p>Create one slide for each PDF page.</p>
+              <div class="drop-zone" data-multiple="false">
+                <input type="file" accept=".pdf" aria-label="Upload PDF for PowerPoint conversion" />
+                <div class="dz-icon">Upload</div>
+                <div class="dz-label">Drop PDF here or click to browse</div>
+              </div>
+              <ul class="file-list" aria-live="polite"></ul>
+              <button class="btn convert-btn" disabled>Convert to PPT</button>
+              <div class="status" aria-live="polite"></div>
+            </article>
+
+            <article class="tool-card" data-tool="pdf-to-images">
+              <div class="tool-card-top">
+                <div class="tool-icon icon-blue">PI</div>
+              </div>
+              <h3>PDF to Images</h3>
+              <p>Export pages as PNG files in a ZIP.</p>
+              <div class="drop-zone" data-multiple="false">
+                <input type="file" accept=".pdf" aria-label="Upload PDF for image export" />
+                <div class="dz-icon">Upload</div>
+                <div class="dz-label">Drop PDF here or click to browse</div>
+              </div>
+              <ul class="file-list" aria-live="polite"></ul>
+              <button class="btn convert-btn" disabled>Convert to Images</button>
+              <div class="status" aria-live="polite"></div>
+            </article>
+
+            <article class="tool-card" data-tool="image-to-ppt">
+              <div class="tool-card-top">
+                <div class="tool-icon icon-green">IS</div>
+              </div>
+              <h3>Image to PowerPoint</h3>
+              <p>Create a slideshow from selected images.</p>
+              <div class="drop-zone" data-multiple="true">
+                <input type="file" accept="image/*" multiple aria-label="Upload images for PowerPoint" />
+                <div class="dz-icon">Upload</div>
+                <div class="dz-label">Drop images here or click to browse</div>
+              </div>
+              <ul class="file-list" aria-live="polite"></ul>
+              <button class="btn convert-btn" disabled>Convert to PPT</button>
+              <div class="status" aria-live="polite"></div>
+            </article>
+
+            <article class="tool-card" data-tool="image-ocr">
+              <div class="tool-card-top">
+                <div class="tool-icon icon-purple">IO</div>
+                <span class="tool-badge">OCR</span>
+              </div>
+              <h3>Image OCR</h3>
+              <p>Extract text from photos or scanned images.</p>
+              <div class="drop-zone" data-multiple="false">
+                <input type="file" accept="image/*" aria-label="Upload image for OCR" />
+                <div class="dz-icon">Upload</div>
+                <div class="dz-label">Drop image here or click to browse</div>
+              </div>
+              <ul class="file-list" aria-live="polite"></ul>
+              <button class="btn convert-btn" disabled>Extract Text</button>
+              <div class="status" aria-live="polite"></div>
+            </article>
+          </div>
+
+          <div class="section-label">Page Management</div>
+          <section class="tool-panel-wide" id="delete-pages-tool">
+            <div class="tool-panel-head">
+              <div class="tool-icon icon-red">DP</div>
+              <div>
+                <h3>Delete PDF Pages</h3>
+                <p>Upload a PDF, choose pages to remove, and download the cleaned file.</p>
+              </div>
+            </div>
+            <div id="delete-upload">
+              <div class="drop-zone drop-zone-wide" id="delete-drop">
+                <input type="file" id="delete-input" accept=".pdf" aria-label="Upload PDF to delete pages" />
+                <div class="dz-icon">Upload</div>
+                <div class="dz-label">Drop PDF here or click to browse</div>
+              </div>
+              <div class="status" id="delete-upload-status" aria-live="polite"></div>
+            </div>
+            <div id="delete-workspace" style="display: none">
+              <div class="delete-toolbar">
+                <button class="btn-sm" id="delete-select-all">Select All</button>
+                <button class="btn-sm" id="delete-clear-all">Clear</button>
+                <span id="delete-count-label">0 pages selected</span>
+              </div>
+              <div class="page-thumb-grid" id="delete-thumb-grid"></div>
+              <div class="action-row">
+                <button class="btn" id="delete-run-btn" disabled>Delete Selected and Download</button>
+                <button class="btn btn-secondary" id="delete-reset-btn">Upload New PDF</button>
+              </div>
+              <div class="status" id="delete-status" aria-live="polite"></div>
+            </div>
+          </section>
+        </section>
+
+        <section id="panel-editor" class="panel">
+          <div class="panel-head">
+            <div>
+              <span class="section-kicker">Edit text overlays</span>
+              <h2>PDF Text Editor</h2>
+            </div>
+            <p>Click selectable text on a preview page, apply changes, and download the edited PDF.</p>
+          </div>
+
+          <div id="editor-upload-area" class="editor-upload-card">
+            <div class="drop-zone drop-zone-wide" id="editor-drop">
+              <input type="file" id="editor-file-input" accept=".pdf" aria-label="Upload PDF to edit" />
+              <div class="dz-icon">Upload</div>
+              <div class="dz-label">Drop PDF here or click to start editing</div>
+            </div>
+            <div class="status" id="editor-upload-status" aria-live="polite"></div>
+          </div>
+
+          <div id="editor-workspace" class="editor-layout" style="display: none">
+            <div class="editor-main">
+              <div class="editor-preview-wrap">
+                <div class="page-viewport" id="page-viewport">
+                  <img id="page-preview" src="" alt="Page preview" />
+                  <div class="text-layer" id="text-layer"></div>
+                </div>
+              </div>
+              <div class="page-nav">
+                <button id="prev-page" disabled>Prev</button>
+                <span id="page-indicator">Page 1 of 1</span>
+                <button id="next-page">Next</button>
+              </div>
+              <p class="editor-hint">Click highlighted text blocks to select and edit them.</p>
+            </div>
+
+            <aside class="editor-sidebar">
+              <h3>Selected Text</h3>
+              <div class="form-group">
+                <label for="original-text">Original</label>
+                <input
+                  type="text"
+                  id="original-text"
+                  readonly
+                  placeholder="Click text on the page"
+                />
+              </div>
+              <div class="form-group">
+                <label for="edit-text">New text</label>
+                <textarea
+                  id="edit-text"
+                  placeholder="Type your changes here"
+                ></textarea>
+              </div>
+              <button class="btn" id="apply-edit-btn" disabled>Apply Edit</button>
+
+              <section class="replace-all-panel" aria-labelledby="replace-all-title">
+                <h3 id="replace-all-title">Find &amp; Replace All</h3>
+                <div class="form-group">
+                  <label for="replace-find-text">Find text</label>
+                  <input
+                    type="text"
+                    id="replace-find-text"
+                    placeholder="Text to find"
+                    autocomplete="off"
+                  />
+                </div>
+                <div class="form-group">
+                  <label for="replace-with-text">Replace with</label>
+                  <input
+                    type="text"
+                    id="replace-with-text"
+                    placeholder="Replacement text"
+                    autocomplete="off"
+                  />
+                </div>
+                <div class="replace-options">
+                  <label>
+                    <input type="checkbox" id="replace-all-pages" checked />
+                    Replace in all pages
+                  </label>
+                  <label>
+                    <input type="checkbox" id="replace-case-sensitive" />
+                    Case sensitive
+                  </label>
+                  <label>
+                    <input type="checkbox" id="replace-whole-word" />
+                    Whole word only
+                  </label>
+                </div>
+                <button class="btn btn-secondary" id="replace-all-btn">Replace All</button>
+                <div class="status" id="replace-all-status" aria-live="polite"></div>
+              </section>
+
+              <h3 class="mt">Pending Edits</h3>
+              <ul class="edit-list" id="edit-list"></ul>
+
+              <div class="editor-actions">
+                <button class="btn" id="save-pdf-btn">Download Edited PDF</button>
+                <button class="btn btn-secondary" id="new-pdf-btn">Open New PDF</button>
+              </div>
+              <div class="status" id="editor-status" aria-live="polite"></div>
+            </aside>
+          </div>
+        </section>
+      </div>
     </main>
 
-    <footer>DocConvert — Files processed locally and deleted after use.</footer>
+    <footer class="app-footer">
+      <div>
+        <strong>DocConvert</strong>
+        <span>Files are processed temporarily and deleted after each conversion.</span>
+      </div>
+      <span>Built for fast PDF, Office and OCR workflows.</span>
+    </footer>
 
     <script src="/static/js/app.js"></script>
   </body>

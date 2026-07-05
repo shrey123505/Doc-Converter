@@ -28,6 +28,7 @@ from converters.pdf_editor import (
     extract_text_spans,
     get_page_count,
     get_page_preview,
+    replace_all_text,
 )
 from converters.ppt_converter import images_to_ppt, pdf_to_ppt, ppt_to_pdf
 
@@ -379,6 +380,45 @@ def api_editor_save():
         return jsonify({"error": str(e)}), 500
     finally:
         cleanup(session_dir)
+
+
+@app.route("/api/editor/replace-all", methods=["POST"])
+def api_editor_replace_all():
+    data = request.get_json(silent=True) or {}
+    session_id = data.get("session_id")
+    find_text = data.get("find_text", "")
+    replace_text = data.get("replace_text", "")
+    case_sensitive = bool(data.get("case_sensitive", False))
+    whole_word = bool(data.get("whole_word", False))
+    scope = data.get("scope", "all_pages")
+
+    if not session_id:
+        return jsonify({"error": "Missing session_id"}), 400
+    if scope != "all_pages":
+        return jsonify({"error": "Only all_pages scope is supported"}), 400
+    if not str(find_text).strip():
+        return jsonify({"error": "Find text is required"}), 400
+
+    _, pdf_path = get_session_pdf(session_id)
+    if not pdf_path:
+        return jsonify({"error": "Session expired or not found"}), 404
+
+    try:
+        result = replace_all_text(
+            pdf_path,
+            find_text,
+            replace_text,
+            case_sensitive=case_sensitive,
+            whole_word=whole_word,
+        )
+        pages = extract_text_spans(pdf_path)
+        return jsonify({
+            **result,
+            "pages": pages,
+            "page_count": len(pages),
+        })
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
