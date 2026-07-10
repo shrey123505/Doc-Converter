@@ -3,184 +3,257 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>DocConvert - Convert, Edit and Optimize PDFs</title>
+    <title>DocConvert - PDF, Office and OCR Tools</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23e5322d'/%3E%3Cpath d='M21 13h16l9 9v29H21z' fill='none' stroke='white' stroke-width='4' stroke-linejoin='round'/%3E%3Cpath d='M37 13v10h9M26 32h13M26 40h13' stroke='white' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E" />
+    <link rel="shortcut icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23e5322d'/%3E%3Cpath d='M21 13h16l9 9v29H21z' fill='none' stroke='white' stroke-width='4' stroke-linejoin='round'/%3E%3Cpath d='M37 13v10h9M26 32h13M26 40h13' stroke='white' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E" />
     <link rel="stylesheet" href="/static/css/style.css" />
   </head>
   <body>
-    <header class="app-header">
-      <div class="header-inner">
+    <header class="site-header">
+      <div class="nav-shell">
         <a class="brand" href="/" aria-label="DocConvert home">
-          <span class="brand-mark">DC</span>
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" role="img">
+              <path d="M7 3h7l5 5v13H7z" />
+              <path d="M14 3v5h5" />
+              <path d="M9.5 12h5M9.5 15h5M9.5 18h3" />
+            </svg>
+          </span>
           <span>
             <strong>DocConvert</strong>
-            <small>Document tools for busy teams</small>
+            <small>PDF, Office and OCR workspace</small>
           </span>
         </a>
 
-        <nav class="main-nav" role="tablist" aria-label="Primary tools">
+        <button class="menu-toggle" id="menu-toggle" aria-expanded="false" aria-controls="site-nav">
+          <span class="sr-only">Toggle navigation</span>
+          <span aria-hidden="true"></span>
+          <span aria-hidden="true"></span>
+          <span aria-hidden="true"></span>
+        </button>
+
+        <nav class="site-nav" id="site-nav" aria-label="Main navigation">
+          <a href="#tools">Tools</a>
           <button class="nav-btn active" data-panel="convert" role="tab" aria-selected="true">
             Converters
           </button>
           <button class="nav-btn" data-panel="editor" role="tab" aria-selected="false">
-            PDF Text Editor
+            PDF Editor
+          </button>
+          <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to dark theme">
+            <svg class="theme-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 4V2M12 22v-2M4.93 4.93 3.52 3.52M20.49 20.49l-1.42-1.42M4 12H2M22 12h-2M4.93 19.07l-1.41 1.42M20.49 3.51l-1.42 1.42" />
+              <circle cx="12" cy="12" r="4" />
+            </svg>
+            <span id="theme-label">Theme</span>
           </button>
         </nav>
       </div>
     </header>
 
     <main>
-      <section class="hero">
+      <section class="hero-section">
         <div class="hero-inner">
           <div class="hero-copy">
-            <span class="eyebrow">Fast PDF and document workflows</span>
-            <h1>Convert, organize and clean up documents in one simple workspace.</h1>
+            <span class="eyebrow">Secure temporary processing</span>
+            <h1>Convert, edit and organize documents without leaving your browser flow.</h1>
             <p>
-              Upload files, choose a professional tool, and download polished results.
-              Your existing converters stay exactly where they should be: quick, clear and reliable.
+              A focused workspace for PDF, Office, image and OCR tasks. Files are processed
+              temporarily and cleaned up after each conversion.
             </p>
+            <div class="hero-actions">
+              <a class="btn hero-btn" href="#tools">Browse tools</a>
+              <button class="btn btn-secondary nav-btn" data-panel="editor" role="tab" aria-selected="false">
+                Open PDF Editor
+              </button>
+            </div>
           </div>
-          <div class="hero-panel" aria-label="Available tool categories">
+          <div class="hero-card" aria-label="Privacy and upload information">
             <div>
-              <strong>12</strong>
-              <span>Conversion tools</span>
+              <span class="hero-card-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.4 2.8 8.4 7 10 4.2-1.6 7-5.6 7-10V6z" /><path d="m9.5 12 1.8 1.8 3.7-4" /></svg>
+              </span>
+              <strong>Temporary file handling</strong>
+              <p>Uploads are stored only while a tool is processing them.</p>
             </div>
             <div>
-              <strong>100 MB</strong>
-              <span>Upload limit</span>
-            </div>
-            <div>
-              <strong>Private</strong>
-              <span>Temporary processing</span>
+              <span class="hero-card-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" /><path d="M7 9l5-5 5 5M12 4v13" /></svg>
+              </span>
+              <strong>100 MB request limit</strong>
+              <p>Large files are blocked before conversion starts.</p>
             </div>
           </div>
         </div>
       </section>
 
-      <div class="container">
-        <section id="panel-convert" class="panel active">
-          <div class="panel-head">
+      <div class="app-layout">
+        <section id="panel-convert" class="panel active" aria-labelledby="tools-title">
+          <div class="tools-toolbar" id="tools">
             <div>
-              <span class="section-kicker">Choose a tool</span>
-              <h2>Popular document converters</h2>
+              <span class="section-kicker">Toolbox</span>
+              <h2 id="tools-title">Choose a document tool</h2>
             </div>
-            <p>Drag a file into any card or click the upload area to browse.</p>
+            <div class="tool-search-wrap">
+              <label class="sr-only" for="tool-search">Search tools</label>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21 21-4.3-4.3M10.8 18a7.2 7.2 0 1 1 0-14.4 7.2 7.2 0 0 1 0 14.4Z" /></svg>
+              <input id="tool-search" type="search" placeholder="Search tools..." autocomplete="off" />
+            </div>
           </div>
 
-          <div class="section-label">Most Used</div>
-          <div class="tools-grid featured-grid">
-            <article class="tool-card is-featured" data-tool="pdf-to-docx">
-              <div class="tool-card-top">
-                <div class="tool-icon icon-blue">PW</div>
-                <span class="tool-badge">Popular</span>
+          <div class="category-tabs" role="tablist" aria-label="Tool categories">
+            <button class="category-btn active" data-filter="all" type="button">All</button>
+            <button class="category-btn" data-filter="convert" type="button">Convert</button>
+            <button class="category-btn" data-filter="pdf-tools" type="button">PDF Tools</button>
+            <button class="category-btn" data-filter="ocr" type="button">OCR</button>
+            <button class="category-btn" data-filter="edit" type="button">Edit</button>
+            <button class="category-btn" data-filter="organize" type="button">Organize</button>
+          </div>
+
+          <p class="empty-tools" id="empty-tools" hidden>No tools match your search.</p>
+
+          <div class="tools-grid">
+            <article class="tool-card" data-tool="pdf-to-docx" data-category="convert" data-keywords="pdf word docx convert editable">
+              <div class="tool-heading">
+                <span class="tool-icon icon-blue" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z" /><path d="M14 3v4h4" /><path d="M8 12h8M8 15h8M8 18h5" /></svg>
+                </span>
+                <span class="tool-tag">PDF</span>
               </div>
               <h3>PDF to Word</h3>
-              <p>Turn a PDF into an editable DOCX file.</p>
-              <div class="drop-zone" data-multiple="false">
-                <input type="file" accept=".pdf" aria-label="Upload PDF for PDF to Word" />
-                <div class="dz-icon">Upload</div>
-                <div class="dz-label">Drop PDF here or click to browse</div>
+              <p>Convert a PDF into an editable DOCX document.</p>
+              <div class="format-row">Accepts .pdf</div>
+              <div class="drop-zone" data-multiple="false" tabindex="0" role="button" aria-label="Upload PDF for PDF to Word">
+                <input type="file" accept=".pdf" />
+                <span class="upload-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5" /><path d="M5 20h14" /></svg></span>
+                <span class="dz-label">Drop PDF here or browse</span>
+                <small>Single file</small>
               </div>
               <ul class="file-list" aria-live="polite"></ul>
               <button class="btn convert-btn" disabled>Convert to Word</button>
               <div class="status" aria-live="polite"></div>
             </article>
 
-            <article class="tool-card is-featured" data-tool="word-to-pdf">
-              <div class="tool-card-top">
-                <div class="tool-icon icon-red">WP</div>
-                <span class="tool-badge">Office</span>
+            <article class="tool-card" data-tool="word-to-pdf" data-category="convert" data-keywords="word doc docx pdf office convert">
+              <div class="tool-heading">
+                <span class="tool-icon icon-red" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7z" /><path d="M14 3v5h5" /><path d="M9 13h6M9 16h6" /></svg>
+                </span>
+                <span class="tool-tag">Office</span>
               </div>
               <h3>Word to PDF</h3>
-              <p>Convert DOC or DOCX documents to PDF.</p>
-              <div class="drop-zone" data-multiple="false">
-                <input type="file" accept=".doc,.docx" aria-label="Upload Word file" />
-                <div class="dz-icon">Upload</div>
-                <div class="dz-label">Drop Word file here or click to browse</div>
+              <p>Create a PDF from DOC or DOCX files.</p>
+              <div class="format-row">Accepts .doc, .docx</div>
+              <div class="drop-zone" data-multiple="false" tabindex="0" role="button" aria-label="Upload Word file">
+                <input type="file" accept=".doc,.docx" />
+                <span class="upload-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5" /><path d="M5 20h14" /></svg></span>
+                <span class="dz-label">Drop Word file here or browse</span>
+                <small>Single file</small>
               </div>
               <ul class="file-list" aria-live="polite"></ul>
               <button class="btn convert-btn" disabled>Convert to PDF</button>
               <div class="status" aria-live="polite"></div>
             </article>
 
-            <article class="tool-card is-featured" data-tool="image-to-pdf">
-              <div class="tool-card-top">
-                <div class="tool-icon icon-green">IP</div>
-                <span class="tool-badge">Multi-file</span>
+            <article class="tool-card" data-tool="image-to-pdf" data-category="convert" data-keywords="image jpg png webp pdf photos scans">
+              <div class="tool-heading">
+                <span class="tool-icon icon-green" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M4 5h16v14H4z" /><path d="m4 16 4-4 3 3 2-2 7 6" /><circle cx="9" cy="9" r="1.5" /></svg>
+                </span>
+                <span class="tool-tag">Images</span>
               </div>
               <h3>Image to PDF</h3>
-              <p>Combine photos or scans into one PDF.</p>
-              <div class="drop-zone" data-multiple="true">
-                <input type="file" accept="image/*" multiple aria-label="Upload images" />
-                <div class="dz-icon">Upload</div>
-                <div class="dz-label">Drop images here or click to browse</div>
+              <p>Combine images into a single PDF.</p>
+              <div class="format-row">Accepts images</div>
+              <div class="drop-zone" data-multiple="true" tabindex="0" role="button" aria-label="Upload images">
+                <input type="file" accept="image/*" multiple />
+                <span class="upload-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5" /><path d="M5 20h14" /></svg></span>
+                <span class="dz-label">Drop images here or browse</span>
+                <small>Multiple files supported</small>
               </div>
               <ul class="file-list" aria-live="polite"></ul>
               <button class="btn convert-btn" disabled>Convert to PDF</button>
               <div class="status" aria-live="polite"></div>
             </article>
-          </div>
 
-          <div class="section-label">PDF Tools</div>
-          <div class="tools-grid">
-            <article class="tool-card" data-tool="merge-pdf">
-              <div class="tool-card-top">
-                <div class="tool-icon icon-red">MG</div>
+            <article class="tool-card" data-tool="merge-pdf" data-category="pdf-tools organize" data-keywords="merge combine pdf organize">
+              <div class="tool-heading">
+                <span class="tool-icon icon-red" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M8 7h8M8 12h8M8 17h8" /><path d="M5 4h14v16H5z" /></svg>
+                </span>
+                <span class="tool-tag">Organize</span>
               </div>
               <h3>Merge PDF</h3>
               <p>Combine two or more PDFs into one file.</p>
-              <div class="drop-zone" data-multiple="true">
-                <input type="file" accept=".pdf" multiple aria-label="Upload PDFs to merge" />
-                <div class="dz-icon">Upload</div>
-                <div class="dz-label">Drop multiple PDFs here</div>
+              <div class="format-row">Accepts .pdf, multiple</div>
+              <div class="drop-zone" data-multiple="true" tabindex="0" role="button" aria-label="Upload PDFs to merge">
+                <input type="file" accept=".pdf" multiple />
+                <span class="upload-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5" /><path d="M5 20h14" /></svg></span>
+                <span class="dz-label">Drop PDFs here or browse</span>
+                <small>At least two PDFs</small>
               </div>
               <ul class="file-list" aria-live="polite"></ul>
               <button class="btn convert-btn" disabled>Merge PDFs</button>
               <div class="status" aria-live="polite"></div>
             </article>
 
-            <article class="tool-card" data-tool="split-pdf">
-              <div class="tool-card-top">
-                <div class="tool-icon icon-orange">SP</div>
+            <article class="tool-card" data-tool="split-pdf" data-category="pdf-tools organize" data-keywords="split pdf pages zip organize">
+              <div class="tool-heading">
+                <span class="tool-icon icon-orange" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M5 4h14v16H5z" /><path d="M12 4v16" /><path d="m9 10-3 2 3 2M15 10l3 2-3 2" /></svg>
+                </span>
+                <span class="tool-tag">PDF</span>
               </div>
               <h3>Split PDF</h3>
               <p>Export each page as a separate PDF in a ZIP.</p>
-              <div class="drop-zone" data-multiple="false">
-                <input type="file" accept=".pdf" aria-label="Upload PDF to split" />
-                <div class="dz-icon">Upload</div>
-                <div class="dz-label">Drop PDF here or click to browse</div>
+              <div class="format-row">Accepts .pdf</div>
+              <div class="drop-zone" data-multiple="false" tabindex="0" role="button" aria-label="Upload PDF to split">
+                <input type="file" accept=".pdf" />
+                <span class="upload-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5" /><path d="M5 20h14" /></svg></span>
+                <span class="dz-label">Drop PDF here or browse</span>
+                <small>Single file</small>
               </div>
               <ul class="file-list" aria-live="polite"></ul>
               <button class="btn convert-btn" disabled>Split PDF</button>
               <div class="status" aria-live="polite"></div>
             </article>
 
-            <article class="tool-card" data-tool="compress-pdf">
-              <div class="tool-card-top">
-                <div class="tool-icon icon-teal">CP</div>
+            <article class="tool-card" data-tool="compress-pdf" data-category="pdf-tools" data-keywords="compress reduce size pdf">
+              <div class="tool-heading">
+                <span class="tool-icon icon-teal" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M5 4h14v16H5z" /><path d="M9 8h6M9 12h6M9 16h6" /><path d="m15 8-2 2 2 2" /></svg>
+                </span>
+                <span class="tool-tag">Optimize</span>
               </div>
               <h3>Compress PDF</h3>
-              <p>Reduce file size while keeping your PDF usable.</p>
-              <div class="drop-zone" data-multiple="false">
-                <input type="file" accept=".pdf" aria-label="Upload PDF to compress" />
-                <div class="dz-icon">Upload</div>
-                <div class="dz-label">Drop PDF here or click to browse</div>
+              <p>Reduce PDF file size while keeping it usable.</p>
+              <div class="format-row">Accepts .pdf</div>
+              <div class="drop-zone" data-multiple="false" tabindex="0" role="button" aria-label="Upload PDF to compress">
+                <input type="file" accept=".pdf" />
+                <span class="upload-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5" /><path d="M5 20h14" /></svg></span>
+                <span class="dz-label">Drop PDF here or browse</span>
+                <small>Single file</small>
               </div>
               <ul class="file-list" aria-live="polite"></ul>
               <button class="btn convert-btn" disabled>Compress PDF</button>
               <div class="status" aria-live="polite"></div>
             </article>
 
-            <article class="tool-card" data-tool="pdf-ocr">
-              <div class="tool-card-top">
-                <div class="tool-icon icon-purple">OC</div>
-                <span class="tool-badge">OCR</span>
+            <article class="tool-card" data-tool="pdf-ocr" data-category="ocr pdf-tools" data-keywords="ocr scanned pdf searchable text">
+              <div class="tool-heading">
+                <span class="tool-icon icon-purple" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M4 5h16v14H4z" /><path d="M8 9h8M8 13h5" /><path d="m17 17 3 3" /><circle cx="15" cy="15" r="3" /></svg>
+                </span>
+                <span class="tool-tag">OCR</span>
               </div>
               <h3>PDF OCR</h3>
               <p>Extract text or create a searchable PDF.</p>
-              <div class="drop-zone" data-multiple="false">
-                <input type="file" accept=".pdf" aria-label="Upload scanned PDF for OCR" />
-                <div class="dz-icon">Upload</div>
-                <div class="dz-label">Drop scanned PDF here</div>
+              <div class="format-row">Accepts .pdf</div>
+              <div class="drop-zone" data-multiple="false" tabindex="0" role="button" aria-label="Upload scanned PDF for OCR">
+                <input type="file" accept=".pdf" />
+                <span class="upload-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5" /><path d="M5 20h14" /></svg></span>
+                <span class="dz-label">Drop scanned PDF here</span>
+                <small>Single file</small>
               </div>
               <div class="ocr-mode" aria-label="OCR output mode">
                 <label><input type="radio" name="pdf-ocr-mode" value="text" checked /> Text file</label>
@@ -190,85 +263,106 @@
               <button class="btn convert-btn" disabled>Run OCR</button>
               <div class="status" aria-live="polite"></div>
             </article>
-          </div>
 
-          <div class="section-label">Office and Images</div>
-          <div class="tools-grid">
-            <article class="tool-card" data-tool="ppt-to-pdf">
-              <div class="tool-card-top">
-                <div class="tool-icon icon-orange">PP</div>
+            <article class="tool-card" data-tool="ppt-to-pdf" data-category="convert" data-keywords="powerpoint ppt pptx pdf convert">
+              <div class="tool-heading">
+                <span class="tool-icon icon-orange" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M4 5h16v14H4z" /><path d="M8 9h4a3 3 0 0 1 0 6H8z" /><path d="M8 9v8" /></svg>
+                </span>
+                <span class="tool-tag">Office</span>
               </div>
               <h3>PowerPoint to PDF</h3>
               <p>Convert PPT or PPTX decks to PDF.</p>
-              <div class="drop-zone" data-multiple="false">
-                <input type="file" accept=".ppt,.pptx" aria-label="Upload PowerPoint file" />
-                <div class="dz-icon">Upload</div>
-                <div class="dz-label">Drop PPT file here</div>
+              <div class="format-row">Accepts .ppt, .pptx</div>
+              <div class="drop-zone" data-multiple="false" tabindex="0" role="button" aria-label="Upload PowerPoint file">
+                <input type="file" accept=".ppt,.pptx" />
+                <span class="upload-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5" /><path d="M5 20h14" /></svg></span>
+                <span class="dz-label">Drop PPT file here</span>
+                <small>Single file</small>
               </div>
               <ul class="file-list" aria-live="polite"></ul>
               <button class="btn convert-btn" disabled>Convert to PDF</button>
               <div class="status" aria-live="polite"></div>
             </article>
 
-            <article class="tool-card" data-tool="pdf-to-ppt">
-              <div class="tool-card-top">
-                <div class="tool-icon icon-purple">PT</div>
+            <article class="tool-card" data-tool="pdf-to-ppt" data-category="convert" data-keywords="pdf powerpoint ppt slides convert">
+              <div class="tool-heading">
+                <span class="tool-icon icon-purple" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M6 4h12v16H6z" /><path d="M9 8h6M9 12h6M9 16h3" /></svg>
+                </span>
+                <span class="tool-tag">Slides</span>
               </div>
               <h3>PDF to PowerPoint</h3>
               <p>Create one slide for each PDF page.</p>
-              <div class="drop-zone" data-multiple="false">
-                <input type="file" accept=".pdf" aria-label="Upload PDF for PowerPoint conversion" />
-                <div class="dz-icon">Upload</div>
-                <div class="dz-label">Drop PDF here or click to browse</div>
+              <div class="format-row">Accepts .pdf</div>
+              <div class="drop-zone" data-multiple="false" tabindex="0" role="button" aria-label="Upload PDF for PowerPoint conversion">
+                <input type="file" accept=".pdf" />
+                <span class="upload-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5" /><path d="M5 20h14" /></svg></span>
+                <span class="dz-label">Drop PDF here or browse</span>
+                <small>Single file</small>
               </div>
               <ul class="file-list" aria-live="polite"></ul>
               <button class="btn convert-btn" disabled>Convert to PPT</button>
               <div class="status" aria-live="polite"></div>
             </article>
 
-            <article class="tool-card" data-tool="pdf-to-images">
-              <div class="tool-card-top">
-                <div class="tool-icon icon-blue">PI</div>
+            <article class="tool-card" data-tool="pdf-to-images" data-category="convert pdf-tools" data-keywords="pdf images png export zip">
+              <div class="tool-heading">
+                <span class="tool-icon icon-blue" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M6 3h12v18H6z" /><path d="m8 17 3-3 2 2 3-4 2 5" /><circle cx="10" cy="8" r="1.4" /></svg>
+                </span>
+                <span class="tool-tag">Export</span>
               </div>
               <h3>PDF to Images</h3>
-              <p>Export pages as PNG files in a ZIP.</p>
-              <div class="drop-zone" data-multiple="false">
-                <input type="file" accept=".pdf" aria-label="Upload PDF for image export" />
-                <div class="dz-icon">Upload</div>
-                <div class="dz-label">Drop PDF here or click to browse</div>
+              <p>Export PDF pages as PNG files in a ZIP.</p>
+              <div class="format-row">Accepts .pdf</div>
+              <div class="drop-zone" data-multiple="false" tabindex="0" role="button" aria-label="Upload PDF for image export">
+                <input type="file" accept=".pdf" />
+                <span class="upload-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5" /><path d="M5 20h14" /></svg></span>
+                <span class="dz-label">Drop PDF here or browse</span>
+                <small>Single file</small>
               </div>
               <ul class="file-list" aria-live="polite"></ul>
               <button class="btn convert-btn" disabled>Convert to Images</button>
               <div class="status" aria-live="polite"></div>
             </article>
 
-            <article class="tool-card" data-tool="image-to-ppt">
-              <div class="tool-card-top">
-                <div class="tool-icon icon-green">IS</div>
+            <article class="tool-card" data-tool="image-to-ppt" data-category="convert" data-keywords="image powerpoint slideshow slides">
+              <div class="tool-heading">
+                <span class="tool-icon icon-green" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M4 6h16v12H4z" /><path d="M8 10h4v4H8zM14 10h2" /></svg>
+                </span>
+                <span class="tool-tag">Images</span>
               </div>
               <h3>Image to PowerPoint</h3>
               <p>Create a slideshow from selected images.</p>
-              <div class="drop-zone" data-multiple="true">
-                <input type="file" accept="image/*" multiple aria-label="Upload images for PowerPoint" />
-                <div class="dz-icon">Upload</div>
-                <div class="dz-label">Drop images here or click to browse</div>
+              <div class="format-row">Accepts images</div>
+              <div class="drop-zone" data-multiple="true" tabindex="0" role="button" aria-label="Upload images for PowerPoint">
+                <input type="file" accept="image/*" multiple />
+                <span class="upload-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5" /><path d="M5 20h14" /></svg></span>
+                <span class="dz-label">Drop images here or browse</span>
+                <small>Multiple files supported</small>
               </div>
               <ul class="file-list" aria-live="polite"></ul>
               <button class="btn convert-btn" disabled>Convert to PPT</button>
               <div class="status" aria-live="polite"></div>
             </article>
 
-            <article class="tool-card" data-tool="image-ocr">
-              <div class="tool-card-top">
-                <div class="tool-icon icon-purple">IO</div>
-                <span class="tool-badge">OCR</span>
+            <article class="tool-card" data-tool="image-ocr" data-category="ocr" data-keywords="image ocr text scan photo">
+              <div class="tool-heading">
+                <span class="tool-icon icon-purple" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M4 5h16v14H4z" /><path d="M8 9h5M8 13h4" /><circle cx="15" cy="15" r="3" /><path d="m17 17 3 3" /></svg>
+                </span>
+                <span class="tool-tag">OCR</span>
               </div>
               <h3>Image OCR</h3>
               <p>Extract text from photos or scanned images.</p>
-              <div class="drop-zone" data-multiple="false">
-                <input type="file" accept="image/*" aria-label="Upload image for OCR" />
-                <div class="dz-icon">Upload</div>
-                <div class="dz-label">Drop image here or click to browse</div>
+              <div class="format-row">Accepts images</div>
+              <div class="drop-zone" data-multiple="false" tabindex="0" role="button" aria-label="Upload image for OCR">
+                <input type="file" accept="image/*" />
+                <span class="upload-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5" /><path d="M5 20h14" /></svg></span>
+                <span class="dz-label">Drop image here or browse</span>
+                <small>Single file</small>
               </div>
               <ul class="file-list" aria-live="polite"></ul>
               <button class="btn convert-btn" disabled>Extract Text</button>
@@ -276,20 +370,23 @@
             </article>
           </div>
 
-          <div class="section-label">Page Management</div>
-          <section class="tool-panel-wide" id="delete-pages-tool">
-            <div class="tool-panel-head">
-              <div class="tool-icon icon-red">DP</div>
+          <section class="wide-tool" id="delete-pages-tool" data-category-section="organize edit pdf-tools">
+            <div class="wide-tool-head">
+              <span class="tool-icon icon-red" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M5 7h14M10 11v6M14 11v6M8 7l1-3h6l1 3M7 7l1 14h8l1-14" /></svg>
+              </span>
               <div>
+                <span class="section-kicker">Organize</span>
                 <h3>Delete PDF Pages</h3>
-                <p>Upload a PDF, choose pages to remove, and download the cleaned file.</p>
+                <p>Upload a PDF, select pages to remove, and download the cleaned document.</p>
               </div>
             </div>
             <div id="delete-upload">
-              <div class="drop-zone drop-zone-wide" id="delete-drop">
-                <input type="file" id="delete-input" accept=".pdf" aria-label="Upload PDF to delete pages" />
-                <div class="dz-icon">Upload</div>
-                <div class="dz-label">Drop PDF here or click to browse</div>
+              <div class="drop-zone drop-zone-wide" id="delete-drop" tabindex="0" role="button" aria-label="Upload PDF to delete pages">
+                <input type="file" id="delete-input" accept=".pdf" />
+                <span class="upload-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5" /><path d="M5 20h14" /></svg></span>
+                <span class="dz-label">Drop PDF here or browse</span>
+                <small>Single PDF</small>
               </div>
               <div class="status" id="delete-upload-status" aria-live="polite"></div>
             </div>
@@ -309,20 +406,21 @@
           </section>
         </section>
 
-        <section id="panel-editor" class="panel">
-          <div class="panel-head">
+        <section id="panel-editor" class="panel" aria-labelledby="editor-title">
+          <div class="editor-intro">
             <div>
-              <span class="section-kicker">Edit text overlays</span>
-              <h2>PDF Text Editor</h2>
+              <span class="section-kicker">Edit</span>
+              <h2 id="editor-title">PDF Text Editor</h2>
+              <p>Click selectable text on the preview, apply changes, and download the edited PDF.</p>
             </div>
-            <p>Click selectable text on a preview page, apply changes, and download the edited PDF.</p>
           </div>
 
           <div id="editor-upload-area" class="editor-upload-card">
-            <div class="drop-zone drop-zone-wide" id="editor-drop">
-              <input type="file" id="editor-file-input" accept=".pdf" aria-label="Upload PDF to edit" />
-              <div class="dz-icon">Upload</div>
-              <div class="dz-label">Drop PDF here or click to start editing</div>
+            <div class="drop-zone drop-zone-wide" id="editor-drop" tabindex="0" role="button" aria-label="Upload PDF to edit">
+              <input type="file" id="editor-file-input" accept=".pdf" />
+              <span class="upload-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5" /><path d="M5 20h14" /></svg></span>
+              <span class="dz-label">Drop PDF here or browse</span>
+              <small>Editor supports selectable PDF text</small>
             </div>
             <div class="status" id="editor-upload-status" aria-live="polite"></div>
           </div>
@@ -336,11 +434,11 @@
                 </div>
               </div>
               <div class="page-nav">
-                <button id="prev-page" disabled>Prev</button>
+                <button id="prev-page" class="btn-sm" disabled>Prev</button>
                 <span id="page-indicator">Page 1 of 1</span>
-                <button id="next-page">Next</button>
+                <button id="next-page" class="btn-sm">Next</button>
               </div>
-              <p class="editor-hint">Click highlighted text blocks to select and edit them.</p>
+              <p class="editor-hint">Use Tab to reach controls. Click highlighted text blocks to select them.</p>
             </div>
 
             <aside class="editor-sidebar">
@@ -415,12 +513,21 @@
       </div>
     </main>
 
-    <footer class="app-footer">
+    <footer class="site-footer">
       <div>
-        <strong>DocConvert</strong>
-        <span>Files are processed temporarily and deleted after each conversion.</span>
+        <a class="brand footer-brand" href="/" aria-label="DocConvert home">
+          <span class="brand-mark" aria-hidden="true">DC</span>
+          <span>
+            <strong>DocConvert</strong>
+            <small>Files are processed temporarily and cleaned up after conversion.</small>
+          </span>
+        </a>
       </div>
-      <span>Built for fast PDF, Office and OCR workflows.</span>
+      <nav aria-label="Footer navigation">
+        <a href="#tools">Tools</a>
+        <button class="footer-link nav-btn" data-panel="editor" role="tab" aria-selected="false">PDF Editor</button>
+        <a href="#delete-pages-tool">Organize PDFs</a>
+      </nav>
     </footer>
 
     <script src="/static/js/app.js"></script>

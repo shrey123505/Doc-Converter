@@ -29,6 +29,7 @@ const DOWNLOAD_NAMES = {
 };
 
 const MULTI_FILE_TOOLS = new Set(["image-to-pdf", "image-to-ppt", "merge-pdf"]);
+const MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
 
 function escapeHTML(value) {
   return String(value).replace(/[&<>"']/g, (char) => ({
@@ -41,7 +42,7 @@ function escapeHTML(value) {
 }
 
 function formatBytes(bytes) {
-  if (!Number.isFinite(bytes) || bytes <= 0) return "";
+  if (!Number.isFinite(bytes) || bytes <= 0) return "0 B";
   const units = ["B", "KB", "MB", "GB"];
   const index = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
   const value = bytes / (1024 ** index);
@@ -53,24 +54,33 @@ function friendlyError(message, fallback = "Something went wrong. Please try aga
   const normalized = String(message).trim();
   const lower = normalized.toLowerCase();
 
+  if (lower.includes("invalid pdf")) return "Invalid PDF file. Please upload a valid PDF.";
   if (lower.includes("no file")) return "Please choose a file before continuing.";
   if (lower.includes("at least 2")) return "Please add at least two PDF files for this tool.";
   if (lower.includes("valid")) return "That file type is not supported for this tool.";
   if (lower.includes("session expired")) return "This editing session expired. Upload the PDF again.";
-  if (lower.includes("failed")) return normalized;
   return normalized;
 }
 
-function setStatus(el, type, msg) {
+function setStatus(el, type, msg, progress = null) {
   if (!el) return;
   el.className = `status ${type || ""}`.trim();
-  el.innerHTML = type === "loading"
+  const text = type === "loading"
     ? `<span class="spinner" aria-hidden="true"></span>${escapeHTML(msg)}`
     : escapeHTML(msg || "");
+  const progressMarkup = Number.isFinite(progress)
+    ? `<div class="progress-track" aria-hidden="true"><div class="progress-bar" style="width:${Math.max(0, Math.min(100, progress))}%"></div></div>`
+    : "";
+  el.innerHTML = `${text}${progressMarkup}`;
 }
 
-async function downloadBlob(res, filename) {
-  const blob = await res.blob();
+function setStatusHTML(el, type, html) {
+  if (!el) return;
+  el.className = `status ${type || ""}`.trim();
+  el.innerHTML = html;
+}
+
+function triggerDownload(blob, filename) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
@@ -78,7 +88,49 @@ async function downloadBlob(res, filename) {
   document.body.appendChild(a);
   a.click();
   a.remove();
-  URL.revokeObjectURL(url);
+  window.setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+async function downloadBlob(res, filename) {
+  const blob = await res.blob();
+  triggerDownload(blob, filename);
+  return blob;
+}
+
+function requestBlobWithProgress(url, formData, onProgress) {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", url);
+    xhr.responseType = "blob";
+
+    xhr.upload.addEventListener("progress", (event) => {
+      if (event.lengthComputable) {
+        onProgress?.(Math.round((event.loaded / event.total) * 100));
+      }
+    });
+
+    xhr.addEventListener("load", async () => {
+      const contentType = xhr.getResponseHeader("Content-Type") || "";
+      if (xhr.status >= 200 && xhr.status < 300) {
+        resolve(xhr.response);
+        return;
+      }
+
+      if (contentType.includes("application/json")) {
+        const text = await xhr.response.text();
+        try {
+          reject(new Error(JSON.parse(text).error || "Conversion failed"));
+        } catch {
+          reject(new Error("Conversion failed"));
+        }
+      } else {
+        reject(new Error("Conversion failed"));
+      }
+    });
+
+    xhr.addEventListener("error", () => reject(new Error("Network error. Please try again.")));
+    xhr.send(formData);
+  });
 }
 
 function pdfToDisplayRect(bbox, pageW, pageH, imgW, imgH) {
@@ -103,15 +155,30 @@ function acceptsFile(file, input) {
   const accept = input.getAttribute("accept") || "";
   if (!accept || accept === "*") return true;
   if (accept.includes("image/*") && file.type.startsWith("image/")) return true;
-
   const allowedExtensions = getAcceptedExtensions(input);
   if (!allowedExtensions.length) return true;
   const name = file.name.toLowerCase();
   return allowedExtensions.some((ext) => name.endsWith(ext));
 }
 
+function validateFiles(files, input) {
+  if (!files.length) return "Please choose a file before continuing.";
+  const unsupported = files.find((file) => !acceptsFile(file, input));
+  if (unsupported) return `${unsupported.name} is not supported for this tool.`;
+  const tooLarge = files.find((file) => file.size > MAX_UPLOAD_BYTES);
+  if (tooLarge) return `${tooLarge.name} is larger than ${formatBytes(MAX_UPLOAD_BYTES)}.`;
+  return "";
+}
+
 function bindDropZone(dropZone, input, onFiles, onInvalid) {
-  dropZone.addEventListener("click", () => input.click());
+  const openPicker = () => input.click();
+  dropZone.addEventListener("click", openPicker);
+  dropZone.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      openPicker();
+    }
+  });
 
   ["dragenter", "dragover"].forEach((eventName) => {
     dropZone.addEventListener(eventName, (event) => {
@@ -123,29 +190,27 @@ function bindDropZone(dropZone, input, onFiles, onInvalid) {
   ["dragleave", "drop"].forEach((eventName) => {
     dropZone.addEventListener(eventName, (event) => {
       event.preventDefault();
-      if (eventName === "drop") return;
-      dropZone.classList.remove("dragover");
+      if (eventName !== "drop") dropZone.classList.remove("dragover");
     });
   });
 
   dropZone.addEventListener("drop", (event) => {
     event.preventDefault();
     dropZone.classList.remove("dragover");
-
     const incoming = [...event.dataTransfer.files];
-    const accepted = incoming.filter((file) => acceptsFile(file, input));
-    if (!accepted.length) {
-      onInvalid?.("This file type is not supported here. Try a matching PDF, Office file or image.");
+    const validation = validateFiles(incoming, input);
+    if (validation) {
+      onInvalid?.(validation);
       return;
     }
-
-    onFiles(accepted, "drop");
+    onFiles(incoming, "drop");
   });
 
   input.addEventListener("change", () => {
-    const selected = [...input.files].filter((file) => acceptsFile(file, input));
-    if (!selected.length && input.files.length) {
-      onInvalid?.("This file type is not supported here.");
+    const selected = [...input.files];
+    const validation = validateFiles(selected, input);
+    if (validation && selected.length) {
+      onInvalid?.(validation);
       input.value = "";
       return;
     }
@@ -153,19 +218,101 @@ function bindDropZone(dropZone, input, onFiles, onInvalid) {
   });
 }
 
-document.querySelectorAll(".nav-btn").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll(".nav-btn").forEach((item) => {
-      item.classList.remove("active");
-      item.setAttribute("aria-selected", "false");
-    });
-    document.querySelectorAll(".panel").forEach((panel) => panel.classList.remove("active"));
+function initializeTheme() {
+  const saved = localStorage.getItem("docconvert-theme");
+  const preferred = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  const theme = saved || preferred;
+  const toggle = document.getElementById("theme-toggle");
+  const label = document.getElementById("theme-label");
 
-    btn.classList.add("active");
-    btn.setAttribute("aria-selected", "true");
-    document.getElementById(`panel-${btn.dataset.panel}`).classList.add("active");
+  const apply = (value) => {
+    document.documentElement.dataset.theme = value;
+    localStorage.setItem("docconvert-theme", value);
+    toggle?.setAttribute("aria-label", value === "dark" ? "Switch to light theme" : "Switch to dark theme");
+    if (label) label.textContent = value === "dark" ? "Dark" : "Light";
+  };
+
+  apply(theme);
+  toggle?.addEventListener("click", () => {
+    apply(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
   });
-});
+}
+
+function initializeNavigation() {
+  const menuToggle = document.getElementById("menu-toggle");
+  const siteNav = document.getElementById("site-nav");
+  menuToggle?.addEventListener("click", () => {
+    const isOpen = siteNav.classList.toggle("open");
+    menuToggle.setAttribute("aria-expanded", String(isOpen));
+  });
+
+  document.querySelectorAll(".nav-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const target = btn.dataset.panel;
+      if (!target) return;
+      document.querySelectorAll(".nav-btn").forEach((item) => {
+        item.classList.toggle("active", item.dataset.panel === target);
+        item.setAttribute("aria-selected", item.dataset.panel === target ? "true" : "false");
+      });
+      document.querySelectorAll(".panel").forEach((panel) => panel.classList.remove("active"));
+      document.getElementById(`panel-${target}`)?.classList.add("active");
+      siteNav?.classList.remove("open");
+      menuToggle?.setAttribute("aria-expanded", "false");
+      if (target === "editor") {
+        document.getElementById("panel-editor")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    });
+  });
+}
+
+function initializeToolFilters() {
+  const search = document.getElementById("tool-search");
+  const buttons = document.querySelectorAll(".category-btn");
+  const cards = document.querySelectorAll(".tool-card");
+  const wideTool = document.getElementById("delete-pages-tool");
+  const empty = document.getElementById("empty-tools");
+  let activeFilter = "all";
+
+  const matchesFilter = (el) => {
+    if (activeFilter === "all") return true;
+    return (el.dataset.category || "").split(" ").includes(activeFilter);
+  };
+
+  const apply = () => {
+    const query = (search?.value || "").trim().toLowerCase();
+    let visible = 0;
+
+    cards.forEach((card) => {
+      const haystack = `${card.textContent} ${card.dataset.keywords || ""}`.toLowerCase();
+      const show = matchesFilter(card) && (!query || haystack.includes(query));
+      card.hidden = !show;
+      if (show) visible += 1;
+    });
+
+    if (wideTool) {
+      const haystack = wideTool.textContent.toLowerCase();
+      const show = matchesFilter(wideTool) && (!query || haystack.includes(query));
+      wideTool.hidden = !show;
+      if (show) visible += 1;
+    }
+
+    if (empty) empty.hidden = visible !== 0;
+  };
+
+  buttons.forEach((button) => {
+    button.addEventListener("click", () => {
+      activeFilter = button.dataset.filter || "all";
+      buttons.forEach((item) => item.classList.toggle("active", item === button));
+      apply();
+    });
+  });
+  search?.addEventListener("input", apply);
+  apply();
+}
+
+initializeTheme();
+initializeNavigation();
+initializeToolFilters();
 
 document.querySelectorAll(".tool-card").forEach((card) => {
   const tool = card.dataset.tool;
@@ -175,20 +322,44 @@ document.querySelectorAll(".tool-card").forEach((card) => {
   const convertBtn = card.querySelector(".convert-btn");
   const status = card.querySelector(".status");
   let files = [];
+  let lastResult = null;
 
   const requiredCount = () => (tool === "merge-pdf" ? 2 : 1);
 
+  const resetTool = () => {
+    files = [];
+    lastResult = null;
+    input.value = "";
+    setStatus(status, "", "");
+    updateUI();
+  };
+
+  const renderSuccess = (blob, filename) => {
+    lastResult = { blob, filename };
+    setStatusHTML(status, "success", `
+      <div>Done. Your download has started.</div>
+      <div class="status-actions">
+        <button type="button" class="btn-sm download-again">Download result</button>
+        <button type="button" class="btn-sm convert-another">Convert another file</button>
+      </div>
+    `);
+    status.querySelector(".download-again")?.addEventListener("click", () => {
+      if (lastResult) triggerDownload(lastResult.blob, lastResult.filename);
+    });
+    status.querySelector(".convert-another")?.addEventListener("click", resetTool);
+  };
+
   const updateUI = () => {
-    fileList.innerHTML = files
-      .map((file, index) => {
-        const size = formatBytes(file.size);
-        return `
-          <li>
-            <span title="${escapeHTML(file.name)}">${escapeHTML(file.name)}${size ? `<span class="file-meta">${size}</span>` : ""}</span>
-            <button type="button" data-i="${index}" class="remove-file" aria-label="Remove ${escapeHTML(file.name)}">x</button>
-          </li>`;
-      })
-      .join("");
+    dropZone.classList.toggle("has-files", files.length > 0);
+    fileList.innerHTML = files.map((file, index) => `
+      <li>
+        <span title="${escapeHTML(file.name)}">
+          ${escapeHTML(file.name)}
+          <span class="file-detail">${escapeHTML(file.type || "Unknown type")} · ${formatBytes(file.size)}</span>
+        </span>
+        <button type="button" data-i="${index}" class="remove-file" aria-label="Remove ${escapeHTML(file.name)}">x</button>
+      </li>
+    `).join("");
 
     fileList.querySelectorAll(".remove-file").forEach((button) => {
       button.addEventListener("click", (event) => {
@@ -209,9 +380,8 @@ document.querySelectorAll(".tool-card").forEach((card) => {
       files = dropZone.dataset.multiple === "true" && source === "drop"
         ? [...files, ...incomingFiles]
         : incomingFiles.slice(0, 1);
-      if (dropZone.dataset.multiple === "true" && source === "input") {
-        files = incomingFiles;
-      }
+      if (dropZone.dataset.multiple === "true" && source === "input") files = incomingFiles;
+      lastResult = null;
       setStatus(status, "", "");
       updateUI();
     },
@@ -220,17 +390,19 @@ document.querySelectorAll(".tool-card").forEach((card) => {
 
   convertBtn.addEventListener("click", async () => {
     if (files.length < requiredCount()) {
-      setStatus(
-        status,
-        "error",
-        tool === "merge-pdf"
-          ? "Please add at least two PDF files before merging."
-          : "Please choose a file before converting.",
-      );
+      setStatus(status, "error", tool === "merge-pdf"
+        ? "Please add at least two PDF files before merging."
+        : "Please choose a file before converting.");
       return;
     }
 
-    setStatus(status, "loading", "Uploading and converting...");
+    const validation = validateFiles(files, input);
+    if (validation) {
+      setStatus(status, "error", validation);
+      return;
+    }
+
+    setStatus(status, "loading", "Uploading files...", 0);
     convertBtn.disabled = true;
 
     const formData = new FormData();
@@ -243,19 +415,14 @@ document.querySelectorAll(".tool-card").forEach((card) => {
     }
 
     try {
-      const res = await fetch(API[tool], { method: "POST", body: formData });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({ error: "Conversion failed" }));
-        throw new Error(err.error || "Conversion failed");
-      }
+      const blob = await requestBlobWithProgress(API[tool], formData, (progress) => {
+        setStatus(status, "loading", progress < 100 ? "Uploading files..." : "Converting on server...", progress);
+      });
 
       let name = DOWNLOAD_NAMES[tool];
-      if (tool === "pdf-ocr") {
-        name = formData.get("mode") === "pdf" ? "searchable.pdf" : "ocr_text.txt";
-      }
-
-      await downloadBlob(res, name);
-      setStatus(status, "success", "Done. Your download has started.");
+      if (tool === "pdf-ocr") name = formData.get("mode") === "pdf" ? "searchable.pdf" : "ocr_text.txt";
+      triggerDownload(blob, name);
+      renderSuccess(blob, name);
     } catch (err) {
       setStatus(status, "error", friendlyError(err.message, "Conversion failed. Please check your file and try again."));
     } finally {
@@ -295,10 +462,7 @@ async function loadDeletePages(file) {
   fd.append("file", file);
 
   try {
-    const res = await fetch("/api/tools/delete-pages/load", {
-      method: "POST",
-      body: fd,
-    });
+    const res = await fetch("/api/tools/delete-pages/load", { method: "POST", body: fd });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error);
 
@@ -314,17 +478,24 @@ async function loadDeletePages(file) {
       const div = document.createElement("div");
       div.className = "page-thumb";
       div.dataset.page = page;
+      div.tabIndex = 0;
+      div.role = "button";
+      div.setAttribute("aria-label", `Toggle page ${page}`);
       div.innerHTML = `
         <div class="page-thumb-check">x</div>
         <img src="/api/preview/${deleteSession}/${page}?t=${Date.now()}" alt="Page ${page}" loading="lazy">
         <div class="page-thumb-label">Page ${page}</div>`;
-      div.addEventListener("click", () => {
-        if (deleteSelected.has(page)) {
-          deleteSelected.delete(page);
-        } else {
-          deleteSelected.add(page);
-        }
+      const toggle = () => {
+        if (deleteSelected.has(page)) deleteSelected.delete(page);
+        else deleteSelected.add(page);
         updateDeleteUI();
+      };
+      div.addEventListener("click", toggle);
+      div.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          toggle();
+        }
       });
       deleteGrid.appendChild(div);
     }
@@ -367,10 +538,7 @@ deleteRunBtn.addEventListener("click", async () => {
     const res = await fetch("/api/tools/delete-pages", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        session_id: deleteSession,
-        delete_pages: [...deleteSelected],
-      }),
+      body: JSON.stringify({ session_id: deleteSession, delete_pages: [...deleteSelected] }),
     });
 
     if (!res.ok) {
@@ -379,7 +547,15 @@ deleteRunBtn.addEventListener("click", async () => {
     }
 
     await downloadBlob(res, "edited.pdf");
-    setStatus(deleteStatus, "success", "Pages deleted. Your download has started.");
+    setStatusHTML(deleteStatus, "success", `
+      <div>Pages deleted. Your download has started.</div>
+      <div class="status-actions">
+        <button type="button" class="btn-sm" id="delete-another">Upload another PDF</button>
+      </div>
+    `);
+    document.getElementById("delete-another")?.addEventListener("click", () => {
+      document.getElementById("delete-reset-btn").click();
+    });
   } catch (err) {
     setStatus(deleteStatus, "error", friendlyError(err.message, "Could not delete pages from this PDF."));
   } finally {
@@ -480,10 +656,18 @@ function renderTextSpans() {
     const rect = pdfToDisplayRect(span.bbox, pageData.width, pageData.height, imgW, imgH);
     const div = document.createElement("div");
     div.className = "text-span";
+    div.tabIndex = 0;
     div.style.cssText = `left:${rect.left}px;top:${rect.top}px;width:${rect.width}px;height:${rect.height}px;`;
     div.title = span.text;
     div.dataset.idx = idx;
+    div.setAttribute("aria-label", `Select text: ${span.text}`);
     div.addEventListener("click", () => selectSpan(span, idx, div));
+    div.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        selectSpan(span, idx, div);
+      }
+    });
     textLayer.appendChild(div);
   });
 }
@@ -494,6 +678,7 @@ function selectSpan(span, idx, el) {
   selectedSpan = { ...span, idx, page: currentPage };
   originalText.value = span.text;
   editText.value = span.text;
+  replaceFindText.value = span.text;
   applyEditBtn.disabled = false;
   editText.focus();
 }
@@ -513,15 +698,13 @@ async function showEditorPage(num) {
 }
 
 function renderEditList() {
-  editList.innerHTML = pendingEdits
-    .map((edit, index) => `
-      <li>
-        <span title="${escapeHTML(edit.old_text)} -> ${escapeHTML(edit.new_text)}">
-          P${edit.page}: "${escapeHTML(edit.old_text)}" -> "${escapeHTML(edit.new_text)}"
-        </span>
-        <button class="remove-btn" data-i="${index}" aria-label="Remove edit">x</button>
-      </li>`)
-    .join("");
+  editList.innerHTML = pendingEdits.map((edit, index) => `
+    <li>
+      <span title="${escapeHTML(edit.old_text)} -> ${escapeHTML(edit.new_text)}">
+        P${edit.page}: "${escapeHTML(edit.old_text)}" -> "${escapeHTML(edit.new_text)}"
+      </span>
+      <button class="remove-btn" data-i="${index}" aria-label="Remove edit">x</button>
+    </li>`).join("");
 
   editList.querySelectorAll(".remove-btn").forEach((button) => {
     button.addEventListener("click", () => {
@@ -672,9 +855,9 @@ document.getElementById("save-pdf-btn").addEventListener("click", async () => {
 
 document.getElementById("new-pdf-btn").addEventListener("click", () => {
   editorSession = null;
-    editorPages = [];
-    pendingEdits = [];
-    selectedSpan = null;
+  editorPages = [];
+  pendingEdits = [];
+  selectedSpan = null;
   editorHasSessionChanges = false;
   editorUploadArea.style.display = "block";
   editorWorkspace.style.display = "none";
