@@ -1,13 +1,15 @@
 import io
 import logging
 import os
+import secrets
 import shutil
 import tempfile
+import time
 import uuid
 from pathlib import Path
 
 import fitz
-from flask import Flask, jsonify, render_template, request, send_file
+from flask import Flask, jsonify, render_template, request, send_file, send_from_directory
 from werkzeug.utils import secure_filename
 
 from converters.docx_converter import word_to_pdf
@@ -58,17 +60,74 @@ def allowed_file(filename: str) -> bool:
     return "." in filename and filename.rsplit(".", 1)[1].lower() in ALLOWED_EXTENSIONS
 
 
+def validate_magic_bytes(path: Path) -> bool:
+    """Validate file content matches its extension using magic byte signatures."""
+    ext = path.suffix.lower().lstrip(".")
+    try:
+        with open(path, "rb") as f:
+            header = f.read(16)
+    except Exception:
+        return False
+
+    if not header:
+        return False
+
+    if ext == "pdf":
+        return header.startswith(b"%PDF-")
+    elif ext == "png":
+        return header.startswith(b"\x89PNG\r\n\x1a\n")
+    elif ext in ("jpg", "jpeg"):
+        return header.startswith(b"\xff\xd8\xff")
+    elif ext == "gif":
+        return header.startswith(b"GIF87a") or header.startswith(b"GIF89a")
+    elif ext == "webp":
+        return header.startswith(b"RIFF") and len(header) >= 12 and header[8:12] == b"WEBP"
+    elif ext == "bmp":
+        return header.startswith(b"BM")
+    elif ext == "tiff":
+        return header.startswith(b"II*\x00") or header.startswith(b"MM\x00*")
+    elif ext in ("docx", "pptx"):
+        return header.startswith(b"PK\x03\x04")
+    elif ext in ("doc", "ppt"):
+        return header.startswith(b"\xd0\xcf\x11\xe0") or header.startswith(b"PK\x03\x04")
+    return True
+
+
+def clean_stale_sessions(max_age_seconds: int = 3600):
+    """Automatically remove temporary session directories older than max_age_seconds."""
+    now = time.time()
+    try:
+        for item in UPLOAD_DIR.iterdir():
+            if item.is_dir():
+                try:
+                    if now - item.stat().st_mtime > max_age_seconds:
+                        shutil.rmtree(item, ignore_errors=True)
+                except OSError:
+                    pass
+    except Exception:
+        pass
+
+
 def save_uploads(files) -> tuple[Path, list[Path]]:
-    session_id = uuid.uuid4().hex[:12]
+    clean_stale_sessions()
+    session_id = secrets.token_hex(16)
     session_dir = UPLOAD_DIR / session_id
     session_dir.mkdir(parents=True, exist_ok=True)
     saved = []
     for f in files:
         if f and f.filename and allowed_file(f.filename):
             name = secure_filename(f.filename)
+            if not name:
+                name = f"upload_{secrets.token_hex(4)}"
             path = session_dir / name
             f.save(path)
-            saved.append(path)
+            if validate_magic_bytes(path):
+                saved.append(path)
+            else:
+                try:
+                    path.unlink(missing_ok=True)
+                except OSError:
+                    pass
     return session_dir, saved
 
 
@@ -154,16 +213,44 @@ def require_saved_paths(session_dir: Path, paths: list[Path], message: str):
 def add_security_headers(response):
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("X-Frame-Options", "DENY")
-    response.headers.setdefault("Referrer-Policy", "no-referrer")
-    response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()")
+    response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+    csp = (
+        "default-src 'self'; "
+        "script-src 'self' 'unsafe-inline'; "
+        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+        "font-src 'self' https://fonts.gstatic.com data:; "
+        "media-src 'self' https://d8j0ntlcm91z4.cloudfront.net blob: data:; "
+        "img-src 'self' data: blob: https://d8j0ntlcm91z4.cloudfront.net; "
+        "connect-src 'self'; "
+        "frame-ancestors 'none'; "
+        "object-src 'none';"
+    )
+    response.headers.setdefault("Content-Security-Policy", csp)
     if request.path.startswith("/api/"):
-        response.headers.setdefault("Cache-Control", "no-store")
+        response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate"
+        response.headers["Pragma"] = "no-cache"
     return response
 
 
 @app.route("/")
 def index():
     return render_template("index.html")
+
+
+@app.route("/health")
+def health():
+    """Lightweight readiness endpoint for hosting platforms and smoke tests."""
+    return jsonify({"status": "ok"})
+
+
+@app.route("/service-worker.js")
+def service_worker():
+    response = send_from_directory(app.static_folder, "service-worker.js")
+    response.headers["Cache-Control"] = "no-cache"
+    response.headers["Service-Worker-Allowed"] = "/"
+    return response
 
 
 @app.route("/api/preview/<session_id>/<int:page_num>")
@@ -523,4 +610,4 @@ def api_editor_replace_all():
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
-    app.run(debug=True, host="0.0.0.0", port=port)
+    app.run(debug=os.environ.get("FLASK_DEBUG") == "1", host="0.0.0.0", port=port)
