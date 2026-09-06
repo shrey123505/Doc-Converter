@@ -2343,10 +2343,9 @@ body.menu-open .drawer-content {
     min-height: 44px;
   }
 
-  .status-pill-full { display: none; }
-  .status-pill-compact { display: inline; }
+  .status-pill { display: none !important; }
 
-  .kbd-badge { display: none; }
+  .kbd-badge { display: none !important; }
 
   .faq-section {
     padding: 0 20px 40px;
