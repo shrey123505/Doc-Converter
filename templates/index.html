@@ -30,6 +30,21 @@
     <!-- Layer 4: Procedural Film Grain Overlay (z-index: 100) -->
     <div class="grain" aria-hidden="true"></div>
 
+    <!-- Global Drag & Drop Anywhere Overlay -->
+    <div id="global-drop-overlay" aria-hidden="true">
+      <span class="gdo-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M20 21H4"/></svg>
+      </span>
+      <span class="gdo-title">Drop document anywhere to start</span>
+      <div class="gdo-formats">
+        <span class="gdo-pill">.pdf</span>
+        <span class="gdo-pill">.docx</span>
+        <span class="gdo-pill">.pptx</span>
+        <span class="gdo-pill">.png</span>
+        <span class="gdo-pill">.jpg</span>
+      </div>
+    </div>
+
     <!-- Layer 2: Ambient Looping Motion Background Video Layer -->
     <div class="hero-photo" aria-hidden="true">
       <video class="hero-video-bg" autoplay loop muted playsinline preload="auto">
@@ -118,6 +133,14 @@
         </nav>
 
         <div class="header-actions">
+          <div class="status-pill appear appear--soft" style="--d: 0.48s;">
+            <span class="status-beacon"></span>
+            <span class="status-pill-full">All Engines Operational &bull; RAM Stream Pipeline &bull; 100% Ephemeral</span>
+            <span class="status-pill-compact">● All Engines Online</span>
+          </div>
+          <button class="kbd-badge appear appear--scale" style="--d: 0.40s;" id="cmd-k-badge" type="button" aria-label="Open command palette">
+            <span>⌘K</span>
+          </button>
           <a class="btn btn-solid header-cta appear appear--scale" style="--d: 0.34s;" href="#tools">
             Start Converting
           </a>
@@ -655,28 +678,119 @@
           <span>0.18s average engine response</span>
         </div>
 
-        <!-- 3. Three Avatars / Ephemeral Metric Icon -->
+        <!-- 3. Cryptographic Shield / Ephemeral Metric Icon -->
         <div class="stat appear appear--stat" style="--d: 1.44s;">
-          <svg class="stat-icon-wide" viewBox="0 0 40 22" fill="none" aria-hidden="true">
-            <!-- Avatar 1 -->
-            <circle cx="10.2" cy="11" r="9.2" fill="#2b2b2b"/>
-            <ellipse cx="10.2" cy="12.1" rx="4.15" ry="3.7" fill="#f4f4f4"/>
-            <circle cx="8.8" cy="11.5" r="0.7" fill="#1a1a1a"/>
-            <circle cx="11.6" cy="11.5" r="0.7" fill="#1a1a1a"/>
-            
-            <!-- Avatar 2 -->
-            <circle cx="20.2" cy="11" r="9.2" fill="#ffffff"/>
-            <circle cx="18.5" cy="10" r="1.7" fill="#111111"/>
-            <circle cx="21.9" cy="10" r="1.7" fill="#111111"/>
-            <path d="M18.8 14.2c.8.9 2 .9 2.8 0" stroke="#111111" stroke-width="1.2" stroke-linecap="round"/>
-
-            <!-- Avatar 3 -->
-            <circle cx="30.2" cy="11" r="9.2" fill="#f26b1d"/>
-            <text x="30.2" y="15.1" font-size="12.5" font-family="'Inter', sans-serif" font-weight="700" fill="#ffffff" text-anchor="middle">e</text>
+          <svg class="stat-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" fill="none" stroke="#e8e8e8" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M9 12l2 2 4-4" stroke="#34d399" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
           <span>100% ephemeral — zero storage retention</span>
         </div>
       </footer>
+    </div>
+
+    <!-- Enterprise Security FAQ Accordion -->
+    <section class="faq-section" id="security-faq">
+      <span class="section-kicker">Security Architecture</span>
+      <h2 class="section-title">Frequently Asked Questions</h2>
+
+      <div class="faq-item">
+        <button class="faq-trigger" type="button" aria-expanded="false">
+          How does the zero-storage RAM pipeline work?
+          <span class="faq-chevron"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span>
+        </button>
+        <div class="faq-panel" role="region">
+          <p class="faq-answer">Every uploaded document is processed entirely in volatile RAM — no bytes ever touch persistent disk storage. The conversion engine executes instant in-memory byte transformations using streaming buffers, and all data is immediately garbage-collected upon response delivery. This ensures true zero-persistence document handling.</p>
+        </div>
+      </div>
+
+      <div class="faq-item">
+        <button class="faq-trigger" type="button" aria-expanded="false">
+          Is there any document data retention?
+          <span class="faq-chevron"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span>
+        </button>
+        <div class="faq-panel" role="region">
+          <p class="faq-answer">Absolutely none. DocConvert operates on a 100% ephemeral architecture. Once your converted file is delivered to your browser, all source and output data is automatically purged from memory. There are no databases, no file caches, and no server-side logs that retain document content.</p>
+        </div>
+      </div>
+
+      <div class="faq-item">
+        <button class="faq-trigger" type="button" aria-expanded="false">
+          What is the maximum file capacity?
+          <span class="faq-chevron"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span>
+        </button>
+        <div class="faq-panel" role="region">
+          <p class="faq-answer">Each file upload supports up to 100 MB with real-time streaming progress indication. The engine processes files through an optimized byte-stream pipeline, ensuring consistent performance even for large multi-page documents and high-resolution scanned images.</p>
+        </div>
+      </div>
+
+      <div class="faq-item">
+        <button class="faq-trigger" type="button" aria-expanded="false">
+          Can scanned documents be edited?
+          <span class="faq-chevron"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span>
+        </button>
+        <div class="faq-panel" role="region">
+          <p class="faq-answer">Yes. The Neural OCR engine uses advanced text recognition to extract machine-encoded characters from scanned PDFs and images. You can generate a fully searchable PDF overlay or extract raw plain text. Once OCR text is extracted, it can be further processed through the Live PDF Text Editor for inline modifications.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Enterprise Footer -->
+    <footer id="site-footer">
+      <div class="footer-grid">
+        <div class="footer-col">
+          <div class="footer-brand-name">DocConvert<span class="logo-suffix">.ai</span></div>
+          <p>High-precision document conversion infrastructure built for speed, privacy, and reliability. Every file processed entirely in volatile memory.</p>
+          <p style="margin-top: 4px; font-size: 12px; color: #3f3f46;">Open Source &bull; MIT License</p>
+        </div>
+
+        <div class="footer-col">
+          <h4>Document Engines</h4>
+          <ul class="footer-links">
+            <li><a href="#tools">PDF Conversion</a></li>
+            <li><a href="#tools">Word &amp; Office</a></li>
+            <li><a href="#tools">Image Processing</a></li>
+            <li><a href="#tools">Neural OCR</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>Privacy &amp; Security</h4>
+          <ul class="footer-links">
+            <li><a href="#security-faq">Zero-Storage Policy</a></li>
+            <li><a href="#security-faq">In-Memory Execution</a></li>
+            <li><a href="#security-faq">Magic-Byte Verification</a></li>
+            <li><a href="#trust-row">Ephemeral Architecture</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>Resources</h4>
+          <ul class="footer-links">
+            <li><a href="https://github.com/shrey123505/Doc-Converter" target="_blank" rel="noopener">GitHub Repository ↗</a></li>
+            <li><a href="#trust-row">System Health</a></li>
+            <li><a href="#top">Back to Top ↑</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>&copy; 2024–2026 DocConvert.ai — All rights reserved.</span>
+        <span class="footer-build">DocConvert v2.4.0 — High-Precision Document Infrastructure</span>
+      </div>
+    </footer>
+
+    <!-- Command Palette Modal (⌘K / Ctrl+K) -->
+    <div id="command-palette" aria-hidden="true">
+      <div class="cmd-panel">
+        <div class="cmd-input-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+          </svg>
+          <input class="cmd-input" type="text" placeholder="Type a command or search tools (e.g. OCR, Compress, Delete Pages)..." autocomplete="off" spellcheck="false" />
+        </div>
+        <div class="cmd-results"></div>
+      </div>
     </div>
 
     <!-- Interactive Script -->

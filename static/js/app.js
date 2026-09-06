@@ -1032,6 +1032,309 @@
     });
   }
 
+  /* ==========================================================================
+     8. Global Drag & Drop Anywhere Overlay
+     ========================================================================== */
+  function initializeGlobalDragDrop() {
+    const overlay = document.getElementById('global-drop-overlay');
+    if (!overlay) return;
+
+    let dragCounter = 0;
+
+    const EXTENSION_MAP = {
+      pdf: 'pdf-to-docx',
+      doc: 'word-to-pdf',
+      docx: 'word-to-pdf',
+      ppt: 'ppt-to-pdf',
+      pptx: 'ppt-to-pdf',
+      png: 'image-to-pdf',
+      jpg: 'image-to-pdf',
+      jpeg: 'image-to-pdf',
+      webp: 'image-to-pdf',
+      bmp: 'image-to-pdf',
+    };
+
+    const showOverlay = () => {
+      overlay.classList.add('visible');
+    };
+
+    const hideOverlay = () => {
+      overlay.classList.remove('visible');
+    };
+
+    document.addEventListener('dragenter', (e) => {
+      e.preventDefault();
+      dragCounter++;
+      if (dragCounter === 1) showOverlay();
+    });
+
+    document.addEventListener('dragover', (e) => {
+      e.preventDefault();
+    });
+
+    document.addEventListener('dragleave', (e) => {
+      e.preventDefault();
+      dragCounter--;
+      if (dragCounter <= 0) {
+        dragCounter = 0;
+        hideOverlay();
+      }
+    });
+
+    document.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dragCounter = 0;
+      hideOverlay();
+
+      const files = [...e.dataTransfer.files];
+      if (!files.length) return;
+
+      const file = files[0];
+      const ext = file.name.split('.').pop().toLowerCase();
+      const toolId = EXTENSION_MAP[ext];
+
+      if (!toolId) return;
+
+      // Ensure we're on the converter panel
+      const convertPanel = document.getElementById('panel-convert');
+      if (convertPanel && !convertPanel.classList.contains('active')) {
+        document.querySelectorAll('.nav-pill[data-panel]').forEach((pill) => {
+          pill.classList.toggle('active', pill.dataset.panel === 'convert');
+        });
+        document.querySelectorAll('.panel').forEach((panel) => {
+          panel.classList.toggle('active', panel.id === 'panel-convert');
+        });
+      }
+
+      const card = document.querySelector(`.tool-card[data-tool="${toolId}"]`);
+      if (!card) return;
+
+      // Scroll to card with highlight flash
+      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      card.style.boxShadow = '0 0 0 2px #38bdf8, 0 0 32px rgba(56, 189, 248, 0.3)';
+      setTimeout(() => { card.style.boxShadow = ''; }, 2000);
+
+      // Inject file into the tool's file input
+      const input = card.querySelector('input[type="file"]');
+      if (input) {
+        const dt = new DataTransfer();
+        dt.items.add(file);
+        input.files = dt.files;
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    });
+
+    // Prevent overlay's own drag events from bubbling awkwardly
+    overlay.addEventListener('dragover', (e) => e.preventDefault());
+    overlay.addEventListener('drop', (e) => e.preventDefault());
+  }
+
+  /* ==========================================================================
+     9. Command Palette (⌘K / Ctrl+K)
+     ========================================================================== */
+  function initializeCommandPalette() {
+    const palette = document.getElementById('command-palette');
+    const badge = document.getElementById('cmd-k-badge');
+    if (!palette) return;
+
+    const input = palette.querySelector('.cmd-input');
+    const results = palette.querySelector('.cmd-results');
+    let activeIndex = -1;
+
+    const COMMANDS = [
+      { label: 'PDF to Word (DOCX)', action: () => scrollToTool('pdf-to-docx'), icon: 'doc' },
+      { label: 'Word to PDF', action: () => scrollToTool('word-to-pdf'), icon: 'doc' },
+      { label: 'Compress PDF (Optimize)', action: () => scrollToTool('compress-pdf'), icon: 'compress' },
+      { label: 'Merge Multiple PDFs', action: () => scrollToTool('merge-pdf'), icon: 'merge' },
+      { label: 'Split PDF Pages', action: () => scrollToTool('split-pdf'), icon: 'split' },
+      { label: 'Neural PDF OCR (Searchable PDF / Text)', action: () => scrollToTool('pdf-ocr'), icon: 'ocr' },
+      { label: 'Launch Live PDF Text Editor', action: () => switchToPanel('editor'), icon: 'edit' },
+      { label: 'Organize & Delete PDF Pages', action: () => scrollToSection('delete-pages-tool'), icon: 'trash' },
+      { label: 'View Security Architecture', action: () => scrollToSection('security-faq'), icon: 'shield' },
+      { label: 'Image to PDF', action: () => scrollToTool('image-to-pdf'), icon: 'img' },
+      { label: 'PowerPoint to PDF', action: () => scrollToTool('ppt-to-pdf'), icon: 'doc' },
+      { label: 'PDF to PowerPoint', action: () => scrollToTool('pdf-to-ppt'), icon: 'doc' },
+      { label: 'PDF to Images (PNG)', action: () => scrollToTool('pdf-to-images'), icon: 'img' },
+      { label: 'Image to PowerPoint', action: () => scrollToTool('image-to-ppt'), icon: 'img' },
+      { label: 'Image OCR (Extract Text)', action: () => scrollToTool('image-ocr'), icon: 'ocr' },
+    ];
+
+    function scrollToTool(toolId) {
+      const convertPanel = document.getElementById('panel-convert');
+      if (convertPanel && !convertPanel.classList.contains('active')) {
+        document.querySelectorAll('.nav-pill[data-panel]').forEach((p) => p.classList.toggle('active', p.dataset.panel === 'convert'));
+        document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('active', p.id === 'panel-convert'));
+      }
+      const card = document.querySelector(`.tool-card[data-tool="${toolId}"]`);
+      if (card) {
+        card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        card.style.boxShadow = '0 0 0 2px #38bdf8, 0 0 32px rgba(56, 189, 248, 0.3)';
+        setTimeout(() => { card.style.boxShadow = ''; }, 2000);
+      }
+    }
+
+    function switchToPanel(panel) {
+      document.querySelectorAll('.nav-pill[data-panel]').forEach((p) => p.classList.toggle('active', p.dataset.panel === panel));
+      document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('active', p.id === `panel-${panel}`));
+      const el = document.getElementById(`panel-${panel}`);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function scrollToSection(id) {
+      const convertPanel = document.getElementById('panel-convert');
+      if (convertPanel && !convertPanel.classList.contains('active')) {
+        document.querySelectorAll('.nav-pill[data-panel]').forEach((p) => p.classList.toggle('active', p.dataset.panel === 'convert'));
+        document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('active', p.id === 'panel-convert'));
+      }
+      const el = document.getElementById(id);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function getIconSVG(type) {
+      const icons = {
+        doc: '<svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></svg>',
+        compress: '<svg viewBox="0 0 24 24"><path d="M5 4h14v16H5z"/><path d="M9 8h6M9 12h6M9 16h6"/></svg>',
+        merge: '<svg viewBox="0 0 24 24"><path d="M8 7h8M8 12h8M8 17h8"/><path d="M5 4h14v16H5z"/></svg>',
+        split: '<svg viewBox="0 0 24 24"><path d="M5 4h14v16H5z"/><path d="M12 4v16"/></svg>',
+        ocr: '<svg viewBox="0 0 24 24"><path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h5"/><circle cx="15" cy="15" r="3"/></svg>',
+        edit: '<svg viewBox="0 0 24 24"><path d="M11 4H4v16h16v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>',
+        trash: '<svg viewBox="0 0 24 24"><path d="M5 7h14M10 11v6M14 11v6M8 7l1-3h6l1 3M7 7l1 14h8l1-14"/></svg>',
+        shield: '<svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>',
+        img: '<svg viewBox="0 0 24 24"><path d="M4 5h16v14H4z"/><path d="m4 16 4-4 3 3 2-2 7 6"/><circle cx="9" cy="9" r="1.5"/></svg>',
+      };
+      return icons[type] || icons.doc;
+    }
+
+    function render(query) {
+      const filtered = COMMANDS.filter((cmd) => {
+        const q = query.toLowerCase();
+        return !q || cmd.label.toLowerCase().includes(q);
+      });
+      activeIndex = filtered.length ? 0 : -1;
+
+      if (!filtered.length) {
+        results.innerHTML = '<div class="cmd-empty">No commands match your query.</div>';
+        return;
+      }
+
+      results.innerHTML = filtered.map((cmd, i) => `
+        <div class="cmd-item${i === 0 ? ' active' : ''}" data-index="${i}">
+          <span class="cmd-item-icon">${getIconSVG(cmd.icon)}</span>
+          <span>${escapeHTML(cmd.label)}</span>
+          ${i === 0 ? '<span class="cmd-kbd">\u21b5</span>' : ''}
+        </div>
+      `).join('');
+
+      results.querySelectorAll('.cmd-item').forEach((item, idx) => {
+        item.addEventListener('click', () => {
+          closePalette();
+          filtered[idx].action();
+        });
+      });
+    }
+
+    function updateActive(items) {
+      items.forEach((item, i) => {
+        item.classList.toggle('active', i === activeIndex);
+        if (i === activeIndex) {
+          item.scrollIntoView({ block: 'nearest' });
+          results.querySelectorAll('.cmd-kbd').forEach((k) => k.remove());
+          const kbd = document.createElement('span');
+          kbd.className = 'cmd-kbd';
+          kbd.textContent = '\u21b5';
+          item.appendChild(kbd);
+        }
+      });
+    }
+
+    function openPalette() {
+      palette.classList.add('visible');
+      input.value = '';
+      render('');
+      requestAnimationFrame(() => input.focus());
+    }
+
+    function closePalette() {
+      palette.classList.remove('visible');
+      input.value = '';
+      activeIndex = -1;
+    }
+
+    // Keyboard shortcut: Ctrl+K / Cmd+K
+    window.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+        e.preventDefault();
+        if (palette.classList.contains('visible')) {
+          closePalette();
+        } else {
+          openPalette();
+        }
+        return;
+      }
+
+      if (!palette.classList.contains('visible')) return;
+
+      if (e.key === 'Escape') {
+        closePalette();
+        return;
+      }
+
+      const items = [...results.querySelectorAll('.cmd-item')];
+      if (!items.length) return;
+
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        activeIndex = (activeIndex + 1) % items.length;
+        updateActive(items);
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        activeIndex = (activeIndex - 1 + items.length) % items.length;
+        updateActive(items);
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        if (activeIndex >= 0 && items[activeIndex]) {
+          items[activeIndex].click();
+        }
+      }
+    });
+
+    input?.addEventListener('input', () => render(input.value.trim()));
+
+    // Click backdrop to close
+    palette.addEventListener('click', (e) => {
+      if (e.target === palette) closePalette();
+    });
+
+    // Badge click
+    badge?.addEventListener('click', openPalette);
+  }
+
+  /* ==========================================================================
+     10. Security FAQ Accordion
+     ========================================================================== */
+  function initializeFAQAccordion() {
+    document.querySelectorAll('.faq-trigger').forEach((trigger) => {
+      trigger.addEventListener('click', () => {
+        const item = trigger.closest('.faq-item');
+        if (!item) return;
+
+        const isOpen = item.classList.contains('is-open');
+
+        // Close all siblings
+        item.parentElement.querySelectorAll('.faq-item').forEach((sibling) => {
+          sibling.classList.remove('is-open');
+          sibling.querySelector('.faq-trigger')?.setAttribute('aria-expanded', 'false');
+        });
+
+        // Toggle current
+        if (!isOpen) {
+          item.classList.add('is-open');
+          trigger.setAttribute('aria-expanded', 'true');
+        }
+      });
+    });
+  }
+
   // Self-initializing sequence
   initializeEntranceAnimations();
   initialize3DCardTilt();
@@ -1040,4 +1343,7 @@
   initializeTools();
   initializeDeletePages();
   initializeEditor();
+  initializeGlobalDragDrop();
+  initializeCommandPalette();
+  initializeFAQAccordion();
 })();

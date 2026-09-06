@@ -1615,7 +1615,458 @@ body.menu-open .drawer-content {
 }
 
 /* ==========================================================================
-   12. Entrance Motion (Exact Sentinel Keyframes & Timeline)
+   12a. Global Drag & Drop Overlay
+   ========================================================================== */
+
+#global-drop-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 8000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  background: rgba(0, 0, 0, 0.82);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.3s ease, visibility 0.3s ease;
+}
+
+#global-drop-overlay.visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.gdo-icon {
+  width: 64px;
+  height: 64px;
+  color: #ffffff;
+  animation: gdo-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+.gdo-icon svg {
+  width: 100%;
+  height: 100%;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@keyframes gdo-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.6; transform: scale(1.08); }
+}
+
+.gdo-title {
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  color: #ffffff;
+}
+
+.gdo-formats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.gdo-pill {
+  padding: 6px 14px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: #d4d4d8;
+}
+
+/* ==========================================================================
+   12b. Command Palette (⌘K)
+   ========================================================================== */
+
+#command-palette {
+  position: fixed;
+  inset: 0;
+  z-index: 9500;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: min(20vh, 180px);
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.2s ease, visibility 0.2s ease;
+}
+
+#command-palette.visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.cmd-panel {
+  width: 560px;
+  max-width: calc(100vw - 32px);
+  background: rgba(14, 14, 18, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 14px;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.06);
+  overflow: hidden;
+  transform: translateY(-12px) scale(0.98);
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+#command-palette.visible .cmd-panel {
+  transform: translateY(0) scale(1);
+}
+
+.cmd-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.cmd-input-wrap svg {
+  width: 18px;
+  height: 18px;
+  color: #71717a;
+  flex-shrink: 0;
+}
+
+.cmd-input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 400;
+  caret-color: #38bdf8;
+}
+
+.cmd-input::placeholder {
+  color: #52525b;
+}
+
+.cmd-results {
+  max-height: 340px;
+  overflow-y: auto;
+  padding: 8px;
+  scrollbar-width: thin;
+}
+
+.cmd-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+  font-size: 14px;
+  color: #d4d4d8;
+}
+
+.cmd-item:hover,
+.cmd-item.active {
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+}
+
+.cmd-item-icon {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  color: #71717a;
+}
+
+.cmd-item.active .cmd-item-icon,
+.cmd-item:hover .cmd-item-icon {
+  color: #38bdf8;
+}
+
+.cmd-item-icon svg {
+  width: 100%;
+  height: 100%;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.cmd-item span {
+  flex: 1;
+}
+
+.cmd-empty {
+  padding: 24px 16px;
+  text-align: center;
+  color: #52525b;
+  font-size: 13px;
+}
+
+.cmd-kbd {
+  font-size: 12px;
+  color: #52525b;
+  font-family: inherit;
+}
+
+/* Header keyboard badge */
+.kbd-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #71717a;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.kbd-badge:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.3);
+  color: #a1a1aa;
+}
+
+/* ==========================================================================
+   12c. Live Status Beacon Pill
+   ========================================================================== */
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 11.5px;
+  font-weight: 400;
+  color: #71717a;
+  white-space: nowrap;
+  letter-spacing: -0.01em;
+}
+
+.status-beacon {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #34d399;
+  flex-shrink: 0;
+  animation: beacon-pulse 2s ease-in-out infinite;
+  box-shadow: 0 0 6px rgba(52, 211, 153, 0.6);
+}
+
+@keyframes beacon-pulse {
+  0%, 100% { box-shadow: 0 0 4px rgba(52, 211, 153, 0.5); opacity: 1; }
+  50% { box-shadow: 0 0 12px rgba(52, 211, 153, 0.9), 0 0 24px rgba(52, 211, 153, 0.4); opacity: 0.85; }
+}
+
+.status-pill-full { display: inline; }
+.status-pill-compact { display: none; }
+
+/* ==========================================================================
+   12d. Enterprise Security FAQ Accordion
+   ========================================================================== */
+
+.faq-section {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 0 32px 60px;
+  position: relative;
+  z-index: 2;
+}
+
+.faq-section .section-kicker {
+  margin-bottom: 6px;
+}
+
+.faq-section .section-title {
+  margin-bottom: 28px;
+}
+
+.faq-item {
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.faq-item:last-child {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.faq-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 4px;
+  background: transparent;
+  border: none;
+  color: #e4e4e7;
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  text-align: left;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.faq-trigger:hover {
+  color: #ffffff;
+}
+
+.faq-chevron {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  color: #52525b;
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), color 0.2s ease;
+}
+
+.faq-chevron svg {
+  width: 100%;
+  height: 100%;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.faq-item.is-open .faq-chevron {
+  transform: rotate(180deg);
+  color: #a1a1aa;
+}
+
+.faq-panel {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.faq-item.is-open .faq-panel {
+  max-height: 200px;
+}
+
+.faq-answer {
+  padding: 0 4px 20px;
+  color: #9a9a9a;
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+/* ==========================================================================
+   12e. Enterprise Footer
+   ========================================================================== */
+
+#site-footer {
+  position: relative;
+  z-index: 2;
+  background: #050505;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  padding: 56px 48px 0;
+}
+
+.footer-grid {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 1fr 1fr;
+  gap: 40px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.footer-col h4 {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: #a1a1aa;
+  margin-bottom: 16px;
+}
+
+.footer-brand-name {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+  margin-bottom: 10px;
+}
+
+.footer-brand-name .logo-suffix {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.footer-col p {
+  font-size: 13px;
+  color: #71717a;
+  line-height: 1.6;
+  margin-bottom: 8px;
+}
+
+.footer-links {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.footer-links li a {
+  font-size: 13px;
+  color: #71717a;
+  transition: color 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.footer-links li a:hover {
+  color: #ffffff;
+}
+
+.footer-bottom {
+  max-width: 1200px;
+  margin: 40px auto 0;
+  padding: 20px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 12px;
+  color: #52525b;
+}
+
+.footer-build {
+  color: #3f3f46;
+  font-size: 11px;
+}
+
+/* ==========================================================================
+   13. Entrance Motion (Exact Sentinel Keyframes & Timeline)
    ========================================================================== */
 
 .appear {
@@ -1891,6 +2342,29 @@ body.menu-open .drawer-content {
   .btn-sm {
     min-height: 44px;
   }
+
+  .status-pill-full { display: none; }
+  .status-pill-compact { display: inline; }
+
+  .kbd-badge { display: none; }
+
+  .faq-section {
+    padding: 0 20px 40px;
+  }
+
+  #site-footer {
+    padding: 40px 20px 0;
+  }
+
+  .footer-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 32px;
+  }
+
+  .footer-bottom {
+    flex-direction: column;
+    text-align: center;
+  }
 }
 
 /* <=560px Small Phone / Mobile App Webview */
@@ -1997,5 +2471,19 @@ body.menu-open .drawer-content {
   .page-thumb-grid {
     grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
     gap: 10px;
+  }
+
+  .footer-grid {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+
+  .faq-trigger {
+    font-size: 14px;
+    padding: 16px 4px;
+  }
+
+  .gdo-title {
+    font-size: 20px;
   }
 }
