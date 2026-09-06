@@ -277,65 +277,238 @@ button {
   gap: 12px;
 }
 
-/* Burger Toggle */
+/* Burger Toggle Button */
 .menu-toggle {
   display: none;
-  width: 42px;
-  height: 42px;
-  border-radius: 6px;
-  border: 1px solid var(--border);
-  background: rgba(8, 8, 8, 0.55);
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(18, 18, 22, 0.75);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   align-items: center;
   justify-content: center;
   flex-direction: column;
   gap: 5px;
   cursor: pointer;
   z-index: 60;
-  transition: border-color 0.25s ease, background 0.25s ease;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: border-color 0.25s ease, background 0.25s ease, transform 0.15s ease;
 }
 
 .menu-toggle:hover {
-  border-color: rgba(255, 255, 255, 0.32);
-  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.menu-toggle:active {
+  transform: scale(0.95);
 }
 
 .menu-toggle span {
   display: block;
-  width: 16px;
-  height: 1.5px;
+  width: 18px;
+  height: 2px;
   background: #ffffff;
-  border-radius: 1px;
-  transition: transform 0.25s ease, opacity 0.2s ease;
+  border-radius: 2px;
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
+  pointer-events: none;
+}
+
+body.menu-open .menu-toggle {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.35);
 }
 
 body.menu-open .menu-toggle span:nth-child(1) {
-  transform: translateY(6.5px) rotate(45deg);
+  transform: translateY(7px) rotate(45deg);
 }
 body.menu-open .menu-toggle span:nth-child(2) {
   opacity: 0;
 }
 body.menu-open .menu-toggle span:nth-child(3) {
-  transform: translateY(-6.5px) rotate(-45deg);
+  transform: translateY(-7px) rotate(-45deg);
 }
 
-/* Mobile backdrop */
-.menu-backdrop {
-  display: none;
+/* ==========================================================================
+   Mobile Navigation Drawer (Root Level Outside Header)
+   ========================================================================== */
+.mobile-drawer {
   position: fixed;
   inset: 0;
-  z-index: 40;
-  background: rgba(8, 8, 8, 0.5);
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
   opacity: 0;
   visibility: hidden;
-  transition: opacity 0.28s ease, visibility 0.28s ease;
+  pointer-events: none;
+  transition: opacity 0.28s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.28s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-body.menu-open .menu-backdrop {
-  display: block;
+@media (min-width: 901px) {
+  .mobile-drawer {
+    display: none !important;
+  }
+}
+
+body.menu-open .mobile-drawer {
   opacity: 1;
   visibility: visible;
+  pointer-events: auto;
+}
+
+body.menu-open {
+  overflow: hidden !important;
+  touch-action: none;
+}
+
+.drawer-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.82);
   backdrop-filter: blur(24px);
   -webkit-backdrop-filter: blur(24px);
+  opacity: 0;
+  transition: opacity 0.28s ease;
+}
+
+body.menu-open .drawer-backdrop {
+  opacity: 1;
+}
+
+.drawer-content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  height: 100%;
+  padding: max(20px, env(safe-area-inset-top)) 24px max(28px, env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, rgba(14, 14, 18, 0.98) 0%, rgba(4, 4, 6, 0.99) 100%);
+  border-left: 1px solid rgba(255, 255, 255, 0.1);
+  border-right: 1px solid rgba(255, 255, 255, 0.1);
+  transform: translateY(-16px);
+  transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.85);
+}
+
+body.menu-open .drawer-content {
+  transform: translateY(0);
+}
+
+.drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 20px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  margin-bottom: 24px;
+  flex-shrink: 0;
+}
+
+.drawer-header .logo {
+  font-size: 17px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #ffffff;
+}
+
+.drawer-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+}
+
+.drawer-close:hover,
+.drawer-close:active {
+  background: rgba(255, 255, 255, 0.15);
+  border-color: rgba(255, 255, 255, 0.35);
+  transform: scale(0.95);
+}
+
+.drawer-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 1;
+}
+
+.drawer-nav .nav-pill {
+  width: 100%;
+  height: 52px;
+  font-size: 16px;
+  font-weight: 500;
+  justify-content: flex-start;
+  padding: 0 20px;
+  border-radius: 10px;
+  text-align: left;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: linear-gradient(105deg, #0e0e12 0%, #202028 50%, #30303a 100%);
+}
+
+.drawer-nav .nav-pill:active {
+  transform: scale(0.98);
+}
+
+.drawer-nav .nav-pill.active {
+  border-color: rgba(255, 255, 255, 0.95);
+  background: linear-gradient(105deg, #1c1c24 0%, #444455 50%, #686880 100%);
+}
+
+.drawer-footer {
+  margin-top: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 20px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  flex-shrink: 0;
+}
+
+.drawer-cta {
+  width: 100%;
+  height: 50px;
+  font-size: 15px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  letter-spacing: -0.01em;
+}
+
+.drawer-meta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--muted);
 }
 
 /* ==========================================================================
@@ -1645,51 +1818,32 @@ body.menu-open .menu-backdrop {
 /* <=900px Phone & Tablet */
 @media (max-width: 900px) {
   body.menu-open {
-    overflow: hidden;
+    overflow: hidden !important;
+    touch-action: none;
   }
 
   .header {
-    grid-template-columns: 1fr auto auto;
-    gap: 12px;
-    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: max(14px, env(safe-area-inset-top)) 20px 14px;
   }
 
   .logo, .header-actions, .menu-toggle {
     z-index: 80;
   }
 
+  /* Hide desktop navigation and CTA on mobile */
+  #site-nav {
+    display: none !important;
+  }
+
+  .header-actions .header-cta {
+    display: none !important;
+  }
+
   .menu-toggle {
     display: flex;
-  }
-
-  /* Full-Screen Drawer Menu */
-  #site-nav {
-    position: fixed;
-    inset: 0;
-    z-index: 45;
-    flex-direction: column;
-    justify-content: flex-start;
-    gap: 12px;
-    padding: 96px 24px 32px;
-    padding-top: max(96px, calc(env(safe-area-inset-top) + 88px));
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-    transition: opacity 0.28s ease, visibility 0.28s ease;
-    background: linear-gradient(180deg, rgba(8, 8, 10, 0.98), rgba(0, 0, 0, 0.98));
-  }
-
-  body.menu-open #site-nav {
-    opacity: 1;
-    visibility: visible;
-    pointer-events: auto;
-  }
-
-  #site-nav .nav-pill {
-    width: 100%;
-    height: 54px;
-    font-size: 18px;
-    border-radius: 10px;
   }
 
   .tools-toolbar {

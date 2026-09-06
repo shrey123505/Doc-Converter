@@ -303,26 +303,76 @@
      ========================================================================== */
   function initializeNavigation() {
     const menuToggle = document.getElementById("menu-toggle");
-    const backdrop = document.getElementById("menu-backdrop");
+    const drawer = document.getElementById("mobile-drawer");
+    const drawerClose = document.getElementById("drawer-close");
+    const drawerBackdrop = document.getElementById("drawer-backdrop");
+    let lastFocusedElement = null;
 
-    const toggleMenu = (open) => {
-      const state = typeof open === "boolean" ? open : !document.body.classList.contains("menu-open");
-      document.body.classList.toggle("menu-open", state);
-      menuToggle?.setAttribute("aria-expanded", String(state));
-      menuToggle?.setAttribute("aria-label", state ? "Close menu" : "Open menu");
+    const toggleMenu = (open, returnFocus = false) => {
+      const isOpen = document.body.classList.contains("menu-open");
+      const state = typeof open === "boolean" ? open : !isOpen;
+
+      if (state && window.innerWidth > 900) return;
+
+      if (state) {
+        lastFocusedElement = document.activeElement;
+        document.body.classList.add("menu-open");
+        menuToggle?.setAttribute("aria-expanded", "true");
+        menuToggle?.setAttribute("aria-label", "Close navigation menu");
+        drawer?.setAttribute("aria-hidden", "false");
+        window.requestAnimationFrame(() => {
+          drawer?.querySelector("button, a[href]")?.focus({ preventScroll: true });
+        });
+      } else {
+        document.body.classList.remove("menu-open");
+        menuToggle?.setAttribute("aria-expanded", "false");
+        menuToggle?.setAttribute("aria-label", "Open navigation menu");
+        drawer?.setAttribute("aria-hidden", "true");
+        if (returnFocus) {
+          (lastFocusedElement || menuToggle)?.focus({ preventScroll: true });
+        }
+      }
     };
 
-    menuToggle?.addEventListener("click", () => toggleMenu());
-    backdrop?.addEventListener("click", () => toggleMenu(false));
+    menuToggle?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      toggleMenu();
+    });
+
+    drawerClose?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      toggleMenu(false, true);
+    });
+
+    drawerBackdrop?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      toggleMenu(false, true);
+    });
 
     window.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && document.body.classList.contains("menu-open")) {
-        toggleMenu(false);
+        toggleMenu(false, true);
+        return;
+      }
+
+      if (e.key === "Tab" && document.body.classList.contains("menu-open") && drawer) {
+        const items = [...drawer.querySelectorAll('a[href], button:not([disabled])')];
+        if (!items.length) return;
+        const first = items[0];
+        const last = items[items.length - 1];
+
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     });
 
     window.addEventListener("resize", () => {
-      if (window.innerWidth >= 901 && document.body.classList.contains("menu-open")) {
+      if (window.innerWidth > 900 && document.body.classList.contains("menu-open")) {
         toggleMenu(false);
       }
     });
@@ -352,6 +402,20 @@
           e.preventDefault();
           switchPanel(panel);
         }
+      });
+    });
+
+    // Plain anchor items in the mobile drawer must dismiss it and switch panel if needed
+    drawer?.querySelectorAll('a[href]').forEach((link) => {
+      link.addEventListener("click", () => {
+        const href = link.getAttribute("href") || "";
+        if (href.startsWith("#")) {
+          const targetEl = document.querySelector(href);
+          if (targetEl && targetEl.closest("#panel-convert")) {
+            switchPanel("convert");
+          }
+        }
+        toggleMenu(false);
       });
     });
   }

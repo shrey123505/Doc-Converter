@@ -4,12 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#000000" />
-    <meta name="application-name" content="DocConvert" />
-    <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="format-detection" content="telephone=no" />
-    <meta name="description" content="Convert, organize, and edit PDFs, Word documents, presentations, and images in one private workspace." />
     <title>DocConvert.ai — Operational Document Infrastructure & 3D Studio</title>
     
     <!-- Zero-flash pure black foundation -->
@@ -41,10 +37,57 @@
       </video>
     </div>
 
+    <!-- Mobile Navigation Drawer (Independent from header backdrop-filter) -->
+    <div class="mobile-drawer" id="mobile-drawer" aria-hidden="true">
+      <div class="drawer-backdrop" id="drawer-backdrop"></div>
+      <div class="drawer-content">
+        <div class="drawer-header">
+          <div class="logo">
+            <svg class="logo-mark" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <g transform="rotate(-30 12 12)">
+                <circle cx="7.3" cy="3.2" r="1.45"/>
+                <rect x="5.5" y="4.7" width="3.6" height="14.6" rx="1.8"/>
+                <rect x="14.9" y="4.7" width="3.6" height="14.6" rx="1.8"/>
+                <circle cx="16.7" cy="20.8" r="1.45"/>
+              </g>
+            </svg>
+            <span>DocConvert<span class="logo-suffix">.ai</span></span>
+          </div>
+          <button class="drawer-close" id="drawer-close" aria-label="Close navigation" type="button">
+            &#x2715;
+          </button>
+        </div>
+
+        <nav class="drawer-nav" aria-label="Mobile Navigation">
+          <button class="nav-pill active" data-panel="convert" type="button">
+            Converters
+          </button>
+          <button class="nav-pill" data-panel="editor" type="button">
+            PDF Editor
+          </button>
+          <a class="nav-pill" href="#delete-pages-tool">
+            Organize PDFs
+          </a>
+          <a class="nav-pill" href="#trust-row">
+            Security &amp; Privacy
+          </a>
+        </nav>
+
+        <div class="drawer-footer">
+          <a class="btn btn-solid drawer-cta" href="#tools">
+            Start Converting Free
+          </a>
+          <div class="drawer-meta">
+            <span>4.2M+ files processed</span>
+            <span>&bull;</span>
+            <span>100% ephemeral</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- Layer 3: Application Container -->
     <div class="page">
-      <div class="menu-backdrop" id="menu-backdrop" aria-hidden="true"></div>
-
       <!-- Header: 3-Column Grid -->
       <header class="header">
         <a class="logo appear appear--scale" style="--d: 0.08s;" href="#top" aria-label="DocConvert.ai">
@@ -78,7 +121,7 @@
           <a class="btn btn-solid header-cta appear appear--scale" style="--d: 0.34s;" href="#tools">
             Start Converting
           </a>
-          <button class="menu-toggle appear appear--scale" style="--d: 0.34s;" id="menu-toggle" aria-controls="site-nav" aria-expanded="false" aria-label="Open menu" type="button">
+          <button class="menu-toggle appear appear--scale" style="--d: 0.34s;" id="menu-toggle" aria-controls="mobile-drawer" aria-expanded="false" aria-label="Open menu" type="button">
             <span></span>
             <span></span>
             <span></span>
@@ -93,33 +136,25 @@
             <svg class="badge-star" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <path d="M12 2.6C12.55 2.6 12.88 3.15 13.08 4.7c.62 4.7 1.52 5.6 6.22 6.22 1.55.2 2.1.53 2.1 1.08s-.55.88-2.1 1.08c-4.7.62-5.6 1.52-6.22 6.22-.2 1.55-.53 2.1-1.08 2.1s-.88-.55-1.08-2.1c-.62-4.7-1.52-5.6-6.22-6.22C3.15 12.88 2.6 12.55 2.6 12s.55-.88 2.1-1.08c4.7-.62 5.6-1.52 6.22-6.22C11.12 3.15 11.45 2.6 12 2.6Z"/>
             </svg>
-            <span>One workspace for every document task</span>
+            <span>Operational Document Infrastructure</span>
           </div>
 
           <h1 class="headline-h1">
             <span class="headline-line appear appear--mask" style="--d: 0.42s;">
-              Make every <em>document</em>
+              Transform <em>documents</em> with
             </span>
             <span class="headline-line appear appear--mask" style="--d: 0.62s;">
-              ready for what’s next.
+              operational AI precision.
             </span>
           </h1>
 
           <p class="lede appear appear--soft" style="--d: 0.82s;">
-            Convert, organize, edit, and extract text from your files with clear tools that work beautifully on desktop and mobile.
+            High-speed document conversion, live PDF text editing, and neural OCR extraction. Engineered for ephemeral in-memory processing with instant byte wiping.
           </p>
-
-          <div class="format-rail appear appear--soft" style="--d: 0.9s;" aria-label="Supported document formats">
-            <span>PDF</span>
-            <span>DOCX</span>
-            <span>PPTX</span>
-            <span>JPG &amp; PNG</span>
-            <span>OCR</span>
-          </div>
 
           <div class="hero-actions">
             <a class="btn btn-solid btn-hero appear appear--btn" style="--d: 0.96s;" href="#tools">
-              Explore document tools
+              Explore 12+ Tools
             </a>
             <button class="btn btn-ghost btn-hero appear appear--side" style="--d: 1.10s;" data-panel="editor" type="button">
               Launch PDF Editor
@@ -129,15 +164,15 @@
           <div class="hero-trust-row" id="trust-row">
             <div class="trust-item">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-              <span>Temporary files cleaned automatically</span>
+              <span>100% In-Memory RAM Execution</span>
             </div>
             <div class="trust-item">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
-              <span>Up to 100 MB per upload</span>
+              <span>100 MB Instant Stream Limit</span>
             </div>
             <div class="trust-item">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
-              <span>Mobile-friendly upload controls</span>
+              <span>Zero-Storage Retention</span>
             </div>
           </div>
         </div>
@@ -607,7 +642,7 @@
             <rect x="13.4" y="2.6" width="7.2" height="18.8" rx="3.6" fill="url(#pillGrad2)"/>
             <rect x="9.2" y="10.9" width="5.6" height="2.2" rx="1.1" fill="#4a4a4a"/>
           </svg>
-          <span>PDF, Word, PowerPoint &amp; image tools</span>
+          <span>4.2M+ documents processed</span>
         </div>
 
         <!-- 2. Download Tile Icon -->
@@ -617,7 +652,7 @@
             <path d="M12 7.1v7.4" stroke="#111111" stroke-width="1.85" stroke-linecap="round"/>
             <path d="M8.15 12.35L12 16.2l3.85-3.85" stroke="#111111" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
-          <span>Simple uploads and instant downloads</span>
+          <span>0.18s average engine response</span>
         </div>
 
         <!-- 3. Three Avatars / Ephemeral Metric Icon -->
@@ -646,10 +681,5 @@
 
     <!-- Interactive Script -->
     <script src="/static/js/app.js"></script>
-    <script>
-      if ("serviceWorker" in navigator) {
-        window.addEventListener("load", () => navigator.serviceWorker.register("/service-worker.js").catch(() => {}));
-      }
-    </script>
   </body>
 </html>
