@@ -7,7 +7,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <title>DocConvert.ai — Operational Document Infrastructure & 3D Studio</title>
-    
+
     <!-- Zero-flash pure black foundation -->
     <style>
       html, body { background: #000000 !important; color: #ffffff; }
@@ -21,7 +21,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
-    
+
     <link rel="apple-touch-icon" href="/static/icons/app-icon.svg" />
     <link rel="manifest" href="/static/manifest.webmanifest" />
     <link rel="stylesheet" href="/static/css/style.css" />
@@ -46,8 +46,8 @@
             <svg class="logo-mark" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <g transform="rotate(-30 12 12)">
                 <circle cx="7.3" cy="3.2" r="1.45"/>
-                <rect x="5.5" y="4.7" width="3.6" height="14.6" rx="1.8"/>
-                <rect x="14.9" y="4.7" width="3.6" height="14.6" rx="1.8"/>
+                <rect x="5.5" y="4.7" width="3.6" height="14.6" rx='1.8'/>
+                <rect x="14.9" y="4.7" width="3.6" height="14.6" rx='1.8'/>
                 <circle cx="16.7" cy="20.8" r="1.45"/>
               </g>
             </svg>
@@ -78,9 +78,9 @@
             Start Converting Free
           </a>
           <div class="drawer-meta">
-            <span>4.2M+ files processed</span>
+            <span>17 document tools</span>
             <span>&bull;</span>
-            <span>100% ephemeral</span>
+            <span>Auto-wiped temp sessions</span>
           </div>
         </div>
       </div>
@@ -120,8 +120,8 @@
         <div class="header-actions">
           <div class="status-pill appear appear--soft" style="--d: 0.48s;">
             <span class="status-beacon"></span>
-            <span class="status-pill-full">All Engines Operational &bull; RAM Stream Pipeline &bull; 100% Ephemeral</span>
-            <span class="status-pill-compact">● All Engines Online</span>
+            <span class="status-pill-full">Ephemeral Pipeline &bull; Auto-Wiped</span>
+            <span class="status-pill-compact">Engines Online</span>
           </div>
           <button class="kbd-badge appear appear--scale" style="--d: 0.40s;" id="cmd-k-badge" type="button" aria-label="Open command palette">
             <span>⌘K</span>
@@ -152,17 +152,17 @@
               Transform <em>documents</em> with
             </span>
             <span class="headline-line appear appear--mask" style="--d: 0.62s;">
-              operational AI precision.
+              operational precision.
             </span>
           </h1>
 
           <p class="lede appear appear--soft" style="--d: 0.82s;">
-            High-speed document conversion, live PDF text editing, and neural OCR extraction. Engineered for ephemeral in-memory processing with instant byte wiping.
+            Document conversion, live PDF text editing, Tesseract OCR extraction, watermarking, and PII redaction. Files run in isolated container temp storage with immediate wipe after conversion.
           </p>
 
           <div class="hero-actions">
             <a class="btn btn-solid btn-hero appear appear--btn" style="--d: 0.96s;" href="#tools">
-              Explore 12+ Tools
+              Explore 17 Tools
             </a>
             <button class="btn btn-ghost btn-hero appear appear--side" style="--d: 1.10s;" data-panel="editor" type="button">
               Launch PDF Editor
@@ -172,15 +172,15 @@
           <div class="hero-trust-row" id="trust-row">
             <div class="trust-item">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-              <span>100% In-Memory RAM Execution</span>
+              <span>Ephemeral Container Temp Processing</span>
             </div>
             <div class="trust-item">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
-              <span>100 MB Instant Stream Limit</span>
+              <span>100 MB Upload Stream Limit</span>
             </div>
             <div class="trust-item">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
-              <span>Zero-Storage Retention</span>
+              <span>Immediate Wipe &amp; 1-Hr Session Expiry</span>
             </div>
           </div>
         </div>
@@ -200,7 +200,7 @@
                 <circle cx="11" cy="11" r="8"/>
                 <path d="m21 21-4.3-4.3"/>
               </svg>
-              <input id="tool-search" type="search" placeholder="Search engines (e.g. OCR, DOCX, Merge)..." autocomplete="off" />
+              <input id="tool-search" type="search" placeholder="Search tools (OCR, DOCX, Merge)..." autocomplete="off" />
             </div>
           </div>
 
@@ -208,7 +208,7 @@
             <button class="category-btn active" data-filter="all" type="button">All Engines</button>
             <button class="category-btn" data-filter="convert" type="button">Convert</button>
             <button class="category-btn" data-filter="pdf-tools" type="button">PDF Tools</button>
-            <button class="category-btn" data-filter="ocr" type="button">Neural OCR</button>
+            <button class="category-btn" data-filter="ocr" type="button">OCR</button>
             <button class="category-btn" data-filter="edit" type="button">Edit</button>
             <button class="category-btn" data-filter="organize" type="button">Organize</button>
           </div>
@@ -261,7 +261,7 @@
             </article>
 
             <!-- 3. Image to PDF -->
-            <article class="tool-card" data-tool="image-to-pdf" data-category="convert" data-keywords="image jpg png webp pdf photos scans">
+            <article class="tool-card" data-tool="image-to-pdf" data-category="convert" data-keywords="image jpg png webp pdf photos scans reorder">
               <div class="tool-heading">
                 <span class="tool-icon icon-green" aria-hidden="true">
                   <svg viewBox="0 0 24 24"><path d="M4 5h16v14H4z"/><path d="m4 16 4-4 3 3 2-2 7 6"/><circle cx="9" cy="9" r="1.5"/></svg>
@@ -269,13 +269,13 @@
                 <span class="tool-tag">IMG &rarr; PDF</span>
               </div>
               <h3>Image to PDF</h3>
-              <p>Combine photos and scans into a single high-definition PDF.</p>
+              <p>Combine photos and scans into a single PDF with custom page ordering.</p>
               <div class="format-row">Accepts PNG, JPG, WEBP, BMP</div>
               <div class="drop-zone" data-multiple="true" tabindex="0" role="button" aria-label="Upload images">
                 <input type="file" accept="image/*" multiple />
                 <span class="upload-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M5 20h14"/></svg></span>
                 <span class="dz-label">Drop images here or browse</span>
-                <small>Batch multi-file supported</small>
+                <small>Drag or use arrows to reorder</small>
               </div>
               <ul class="file-list" aria-live="polite"></ul>
               <button class="btn btn-solid convert-btn" disabled>Convert to PDF</button>
@@ -283,7 +283,7 @@
             </article>
 
             <!-- 4. Merge PDF -->
-            <article class="tool-card" data-tool="merge-pdf" data-category="pdf-tools organize" data-keywords="merge combine pdf organize concatenate">
+            <article class="tool-card" data-tool="merge-pdf" data-category="pdf-tools organize" data-keywords="merge combine pdf organize concatenate reorder">
               <div class="tool-heading">
                 <span class="tool-icon icon-red" aria-hidden="true">
                   <svg viewBox="0 0 24 24"><path d="M8 7h8M8 12h8M8 17h8"/><path d="M5 4h14v16H5z"/></svg>
@@ -291,13 +291,13 @@
                 <span class="tool-tag">Merge</span>
               </div>
               <h3>Merge PDFs</h3>
-              <p>Sequentially combine multiple PDFs into one unified file.</p>
+              <p>Sequentially combine multiple PDFs into one unified document.</p>
               <div class="format-row">Accepts 2+ PDF files</div>
               <div class="drop-zone" data-multiple="true" tabindex="0" role="button" aria-label="Upload PDFs to merge">
                 <input type="file" accept=".pdf" multiple />
                 <span class="upload-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M5 20h14"/></svg></span>
                 <span class="dz-label">Drop PDFs here or browse</span>
-                <small>At least two files</small>
+                <small>At least two files &bull; Reorderable</small>
               </div>
               <ul class="file-list" aria-live="polite"></ul>
               <button class="btn btn-solid convert-btn" disabled>Merge PDFs</button>
@@ -305,7 +305,7 @@
             </article>
 
             <!-- 5. Split PDF -->
-            <article class="tool-card" data-tool="split-pdf" data-category="pdf-tools organize" data-keywords="split pdf pages zip organize separate">
+            <article class="tool-card" data-tool="split-pdf" data-category="pdf-tools organize" data-keywords="split pdf pages zip organize separate extract range">
               <div class="tool-heading">
                 <span class="tool-icon icon-orange" aria-hidden="true">
                   <svg viewBox="0 0 24 24"><path d="M5 4h14v16H5z"/><path d="M12 4v16"/><path d="m9 10-3 2 3 2M15 10l3 2-3 2"/></svg>
@@ -313,7 +313,7 @@
                 <span class="tool-tag">Split</span>
               </div>
               <h3>Split PDF</h3>
-              <p>Disassemble every page into separate PDFs inside a ZIP.</p>
+              <p>Split every page into a ZIP or extract a custom page range.</p>
               <div class="format-row">Accepts .pdf (single)</div>
               <div class="drop-zone" data-multiple="false" tabindex="0" role="button" aria-label="Upload PDF to split">
                 <input type="file" accept=".pdf" />
@@ -321,13 +321,27 @@
                 <span class="dz-label">Drop PDF here or browse</span>
                 <small>Single file up to 100MB</small>
               </div>
+              <div class="tool-options">
+                <label class="tool-option-label" for="split-range-input">Page Range (optional)</label>
+                <input
+                  id="split-range-input"
+                  class="tool-input split-range-input"
+                  type="text"
+                  placeholder="Blank = all pages ZIP, or e.g. 1-3, 5"
+                  autocomplete="off"
+                />
+                <div class="ocr-mode split-output-mode" aria-label="Range output mode">
+                  <label><input type="radio" name="split-output-mode" value="pdf" checked /> Single PDF</label>
+                  <label><input type="radio" name="split-output-mode" value="zip" /> Split ZIP</label>
+                </div>
+              </div>
               <ul class="file-list" aria-live="polite"></ul>
               <button class="btn btn-solid convert-btn" disabled>Split PDF</button>
               <div class="status" aria-live="polite"></div>
             </article>
 
             <!-- 6. Compress PDF -->
-            <article class="tool-card" data-tool="compress-pdf" data-category="pdf-tools" data-keywords="compress reduce size pdf optimize shrink">
+            <article class="tool-card" data-tool="compress-pdf" data-category="pdf-tools" data-keywords="compress reduce size pdf optimize shrink preset">
               <div class="tool-heading">
                 <span class="tool-icon icon-teal" aria-hidden="true">
                   <svg viewBox="0 0 24 24"><path d="M5 4h14v16H5z"/><path d="M9 8h6M9 12h6M9 16h6"/><path d="m15 8-2 2 2 2"/></svg>
@@ -335,7 +349,7 @@
                 <span class="tool-tag">Optimize</span>
               </div>
               <h3>Compress PDF</h3>
-              <p>Shrink file footprint significantly while preserving DPI quality.</p>
+              <p>Optimize PDF structure and embedded images with exact byte savings.</p>
               <div class="format-row">Accepts .pdf (single)</div>
               <div class="drop-zone" data-multiple="false" tabindex="0" role="button" aria-label="Upload PDF to compress">
                 <input type="file" accept=".pdf" />
@@ -343,21 +357,29 @@
                 <span class="dz-label">Drop PDF here or browse</span>
                 <small>Single file up to 100MB</small>
               </div>
+              <div class="tool-options">
+                <label class="tool-option-label" for="compress-preset">Compression Preset</label>
+                <select id="compress-preset" class="tool-select compress-preset">
+                  <option value="balanced" selected>Balanced (Recommended)</option>
+                  <option value="maximum">Maximum (Smallest Size)</option>
+                  <option value="high_quality">High Quality (Lossless Structure)</option>
+                </select>
+              </div>
               <ul class="file-list" aria-live="polite"></ul>
               <button class="btn btn-solid convert-btn" disabled>Compress PDF</button>
               <div class="status" aria-live="polite"></div>
             </article>
 
             <!-- 7. PDF OCR -->
-            <article class="tool-card" data-tool="pdf-ocr" data-category="ocr pdf-tools" data-keywords="ocr scanned pdf searchable text extraction">
+            <article class="tool-card" data-tool="pdf-ocr" data-category="ocr pdf-tools" data-keywords="ocr scanned pdf searchable text extraction tesseract">
               <div class="tool-heading">
                 <span class="tool-icon icon-purple" aria-hidden="true">
                   <svg viewBox="0 0 24 24"><path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h5"/><path d="m17 17 3 3"/><circle cx="15" cy="15" r="3"/></svg>
                 </span>
-                <span class="tool-tag">Neural OCR</span>
+                <span class="tool-tag">OCR Engine</span>
               </div>
               <h3>PDF OCR</h3>
-              <p>Extract machine-encoded text or create a searchable PDF.</p>
+              <p>Extract machine-encoded text or build a searchable PDF layer.</p>
               <div class="format-row">Accepts .pdf (single)</div>
               <div class="drop-zone" data-multiple="false" tabindex="0" role="button" aria-label="Upload scanned PDF for OCR">
                 <input type="file" accept=".pdf" />
@@ -383,7 +405,7 @@
                 <span class="tool-tag">PPT &rarr; PDF</span>
               </div>
               <h3>PowerPoint to PDF</h3>
-              <p>Export PPT and PPTX decks directly into vector presentation PDFs.</p>
+              <p>Export PPT and PPTX decks directly into presentation PDFs.</p>
               <div class="format-row">Accepts .ppt, .pptx</div>
               <div class="drop-zone" data-multiple="false" tabindex="0" role="button" aria-label="Upload PowerPoint file">
                 <input type="file" accept=".ppt,.pptx" />
@@ -405,7 +427,7 @@
                 <span class="tool-tag">PDF &rarr; PPTX</span>
               </div>
               <h3>PDF to PowerPoint</h3>
-              <p>Construct PowerPoint presentation slides from PDF pages.</p>
+              <p>Construct centered, aspect-fitted PowerPoint slides from PDF pages.</p>
               <div class="format-row">Accepts .pdf (single)</div>
               <div class="drop-zone" data-multiple="false" tabindex="0" role="button" aria-label="Upload PDF for PowerPoint conversion">
                 <input type="file" accept=".pdf" />
@@ -427,7 +449,7 @@
                 <span class="tool-tag">PDF &rarr; Images</span>
               </div>
               <h3>PDF to Images</h3>
-              <p>Extract all pages as high-resolution lossless PNGs in a ZIP.</p>
+              <p>Export all pages as high-resolution PNG images inside a ZIP.</p>
               <div class="format-row">Accepts .pdf (single)</div>
               <div class="drop-zone" data-multiple="false" tabindex="0" role="button" aria-label="Upload PDF for image export">
                 <input type="file" accept=".pdf" />
@@ -441,7 +463,7 @@
             </article>
 
             <!-- 11. Image to PowerPoint -->
-            <article class="tool-card" data-tool="image-to-ppt" data-category="convert" data-keywords="image powerpoint slideshow slides gallery">
+            <article class="tool-card" data-tool="image-to-ppt" data-category="convert" data-keywords="image powerpoint slideshow slides gallery reorder">
               <div class="tool-heading">
                 <span class="tool-icon icon-green" aria-hidden="true">
                   <svg viewBox="0 0 24 24"><path d="M4 6h16v12H4z"/><path d="M8 10h4v4H8zM14 10h2"/></svg>
@@ -449,13 +471,13 @@
                 <span class="tool-tag">IMG &rarr; PPTX</span>
               </div>
               <h3>Image to PowerPoint</h3>
-              <p>Generate presentation decks automatically from selected imagery.</p>
+              <p>Generate centered, aspect-fitted presentation decks from images.</p>
               <div class="format-row">Accepts PNG, JPG, WEBP</div>
               <div class="drop-zone" data-multiple="true" tabindex="0" role="button" aria-label="Upload images for PowerPoint">
                 <input type="file" accept="image/*" multiple />
                 <span class="upload-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M5 20h14"/></svg></span>
                 <span class="dz-label">Drop images here or browse</span>
-                <small>Multi-file supported</small>
+                <small>Drag or use arrows to reorder</small>
               </div>
               <ul class="file-list" aria-live="polite"></ul>
               <button class="btn btn-solid convert-btn" disabled>Generate Deck</button>
@@ -463,7 +485,7 @@
             </article>
 
             <!-- 12. Image OCR -->
-            <article class="tool-card" data-tool="image-ocr" data-category="ocr" data-keywords="image ocr text scan photo document">
+            <article class="tool-card" data-tool="image-ocr" data-category="ocr" data-keywords="image ocr text scan photo document copy">
               <div class="tool-heading">
                 <span class="tool-icon icon-purple" aria-hidden="true">
                   <svg viewBox="0 0 24 24"><path d="M4 5h16v14H4z"/><path d="M8 9h5M8 13h4"/><circle cx="15" cy="15" r="3"/><path d="m17 17 3 3"/></svg>
@@ -471,7 +493,7 @@
                 <span class="tool-tag">Image &rarr; Text</span>
               </div>
               <h3>Image OCR</h3>
-              <p>Extract typed or handwritten characters from photos or scans.</p>
+              <p>Extract text from photos or scans with instant inline preview &amp; copy.</p>
               <div class="format-row">Accepts images (single)</div>
               <div class="drop-zone" data-multiple="false" tabindex="0" role="button" aria-label="Upload image for OCR">
                 <input type="file" accept="image/*" />
@@ -483,26 +505,149 @@
               <button class="btn btn-solid convert-btn" disabled>Extract Text</button>
               <div class="status" aria-live="polite"></div>
             </article>
+
+            <!-- 13. Live PDF Text Editor Launcher Card -->
+            <article class="tool-card launcher-card" data-tool="live-pdf-editor" data-launcher="editor" data-category="edit pdf-tools" data-keywords="live pdf text editor inline edit find replace text box modify">
+              <div class="tool-heading">
+                <span class="tool-icon icon-blue" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M11 4H4v16h16v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                </span>
+                <span class="tool-tag">Live Studio</span>
+              </div>
+              <h3>Live PDF Text Editor</h3>
+              <p>Click any text span to edit with true redactions, run page or global Find &amp; Replace, or place custom text boxes.</p>
+              <div class="format-row">Inline edit &bull; Find &amp; Replace &bull; Add Text Box</div>
+              <div class="launcher-highlights">
+                <span>Preserves bold, italic &amp; RGB color</span>
+                <span>Keep editing across multiple downloads</span>
+              </div>
+              <button class="btn btn-solid convert-btn" data-panel="editor" type="button">Launch PDF Editor &rarr;</button>
+            </article>
+
+            <!-- 14. Watermark PDF -->
+            <article class="tool-card" data-tool="watermark-pdf" data-category="pdf-tools edit" data-keywords="watermark stamp confidential draft text overlay pdf">
+              <div class="tool-heading">
+                <span class="tool-icon icon-teal" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+                </span>
+                <span class="tool-tag">Watermark</span>
+              </div>
+              <h3>Watermark PDF</h3>
+              <p>Stamp a custom rotated, translucent text watermark across all pages.</p>
+              <div class="format-row">Accepts .pdf (single)</div>
+              <div class="drop-zone" data-multiple="false" tabindex="0" role="button" aria-label="Upload PDF to watermark">
+                <input type="file" accept=".pdf" />
+                <span class="upload-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M5 20h14"/></svg></span>
+                <span class="dz-label">Drop PDF here or browse</span>
+                <small>Single file up to 100MB</small>
+              </div>
+              <div class="tool-options">
+                <label class="tool-option-label" for="wm-text">Watermark Text</label>
+                <input id="wm-text" class="tool-input wm-text" type="text" value="CONFIDENTIAL" placeholder="e.g. CONFIDENTIAL, DRAFT" />
+                <div class="tool-option-grid">
+                  <div>
+                    <label class="tool-option-label" for="wm-opacity">Opacity</label>
+                    <input id="wm-opacity" class="tool-input wm-opacity" type="number" min="0.05" max="1" step="0.05" value="0.25" />
+                  </div>
+                  <div>
+                    <label class="tool-option-label" for="wm-angle">Angle (&deg;)</label>
+                    <input id="wm-angle" class="tool-input wm-angle" type="number" min="-180" max="180" step="5" value="45" />
+                  </div>
+                  <div>
+                    <label class="tool-option-label" for="wm-size">Size (pt)</label>
+                    <input id="wm-size" class="tool-input wm-size" type="number" min="12" max="120" step="2" value="48" />
+                  </div>
+                  <div>
+                    <label class="tool-option-label" for="wm-color">Color</label>
+                    <input id="wm-color" class="tool-color wm-color" type="color" value="#888888" />
+                  </div>
+                </div>
+              </div>
+              <ul class="file-list" aria-live="polite"></ul>
+              <button class="btn btn-solid convert-btn" disabled>Apply Watermark</button>
+              <div class="status" aria-live="polite"></div>
+            </article>
+
+            <!-- 15. Smart Redact PDF -->
+            <article class="tool-card" data-tool="smart-redact" data-category="pdf-tools edit" data-keywords="redact pii privacy email phone credit card sanitize scrub pdf">
+              <div class="tool-heading">
+                <span class="tool-icon icon-red" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12h6"/></svg>
+                </span>
+                <span class="tool-tag">Smart Redact</span>
+              </div>
+              <h3>Smart Redact PDF</h3>
+              <p>Permanently scrub emails, phone numbers, card numbers, or custom terms.</p>
+              <div class="format-row">True PyMuPDF Redaction</div>
+              <div class="drop-zone" data-multiple="false" tabindex="0" role="button" aria-label="Upload PDF for smart redaction">
+                <input type="file" accept=".pdf" />
+                <span class="upload-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M5 20h14"/></svg></span>
+                <span class="dz-label">Drop PDF here or browse</span>
+                <small>Single file up to 100MB</small>
+              </div>
+              <div class="tool-options">
+                <div class="tool-checks">
+                  <label><input type="checkbox" class="redact-emails" checked /> Emails</label>
+                  <label><input type="checkbox" class="redact-phones" checked /> Phones</label>
+                  <label><input type="checkbox" class="redact-cards" checked /> Cards</label>
+                </div>
+                <label class="tool-option-label" for="redact-terms">Custom Terms (comma-separated)</label>
+                <input id="redact-terms" class="tool-input redact-terms" type="text" placeholder="e.g. Project Orion, SSN-1234" autocomplete="off" />
+              </div>
+              <ul class="file-list" aria-live="polite"></ul>
+              <button class="btn btn-solid convert-btn" disabled>Redact PDF</button>
+              <div class="status" aria-live="polite"></div>
+            </article>
+
+            <!-- 16. Protect / Unlock PDF -->
+            <article class="tool-card" data-tool="protect-pdf" data-category="pdf-tools" data-keywords="protect encrypt lock unlock decrypt password security aes pdf">
+              <div class="tool-heading">
+                <span class="tool-icon icon-orange" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                </span>
+                <span class="tool-tag">AES-256 Security</span>
+              </div>
+              <h3>Protect / Unlock PDF</h3>
+              <p>Encrypt a PDF with AES-256 password security or unlock a protected file.</p>
+              <div class="format-row">Accepts .pdf (single)</div>
+              <div class="drop-zone" data-multiple="false" tabindex="0" role="button" aria-label="Upload PDF to protect or unlock">
+                <input type="file" accept=".pdf" />
+                <span class="upload-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M5 20h14"/></svg></span>
+                <span class="dz-label">Drop PDF here or browse</span>
+                <small>Single file up to 100MB</small>
+              </div>
+              <div class="tool-options">
+                <div class="ocr-mode protect-mode" aria-label="Security action">
+                  <label><input type="radio" name="protect-action" value="protect" checked /> Protect PDF</label>
+                  <label><input type="radio" name="protect-action" value="unlock" /> Unlock PDF</label>
+                </div>
+                <label class="tool-option-label" for="protect-password">Password</label>
+                <input id="protect-password" class="tool-input protect-password" type="password" placeholder="Enter password..." autocomplete="new-password" />
+              </div>
+              <ul class="file-list" aria-live="polite"></ul>
+              <button class="btn btn-solid convert-btn" disabled>Protect PDF</button>
+              <div class="status" aria-live="polite"></div>
+            </article>
           </div>
 
-          <!-- Wide Tool: Delete PDF Pages -->
-          <section class="wide-tool" id="delete-pages-tool" data-category-section="organize edit pdf-tools">
+          <!-- Wide Tool: Organize Studio (Delete, Rotate, Reorder, Extract PDF Pages) -->
+          <section class="wide-tool" id="delete-pages-tool" data-category-section="organize edit pdf-tools" data-keywords="delete remove rotate reorder extract organize pdf pages thumbnails">
             <div class="wide-tool-head">
               <span class="tool-icon icon-red" aria-hidden="true">
                 <svg viewBox="0 0 24 24"><path d="M5 7h14M10 11v6M14 11v6M8 7l1-3h6l1 3M7 7l1 14h8l1-14"/></svg>
               </span>
               <div>
                 <span class="section-kicker">Organize Studio</span>
-                <h3>Delete PDF Pages</h3>
-                <p>Upload a PDF, visually inspect page thumbnails, select unwanted pages, and download the cleaned document.</p>
+                <h3>Organize &amp; Delete PDF Pages</h3>
+                <p>Upload a PDF to visually reorder pages, rotate thumbnails 90&deg;, extract selected pages, or delete unwanted pages.</p>
               </div>
             </div>
-            
+
             <div id="delete-upload">
-              <div class="drop-zone drop-zone-wide" id="delete-drop" tabindex="0" role="button" aria-label="Upload PDF to delete pages">
+              <div class="drop-zone drop-zone-wide" id="delete-drop" tabindex="0" role="button" aria-label="Upload PDF to organize or delete pages">
                 <input type="file" id="delete-input" accept=".pdf" />
                 <span class="upload-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M5 20h14"/></svg></span>
-                <span class="dz-label">Drop PDF here to inspect and remove pages</span>
+                <span class="dz-label">Drop PDF here to organize, rotate, extract, or remove pages</span>
                 <small>Single PDF up to 100MB</small>
               </div>
               <div class="status" id="delete-upload-status" aria-live="polite"></div>
@@ -517,6 +662,8 @@
               <div class="page-thumb-grid" id="delete-thumb-grid"></div>
               <div class="action-row">
                 <button class="btn btn-solid" id="delete-run-btn" disabled type="button">Delete Selected &amp; Download</button>
+                <button class="btn btn-ghost" id="organize-extract-btn" disabled type="button">Extract Selected Pages</button>
+                <button class="btn btn-ghost" id="organize-save-btn" type="button">Save Order &amp; Rotations</button>
                 <button class="btn btn-ghost" id="delete-reset-btn" type="button">Upload New PDF</button>
               </div>
               <div class="status" id="delete-status" aria-live="polite"></div>
@@ -530,7 +677,7 @@
             <div>
               <span class="section-kicker">Live Studio</span>
               <h2 class="section-title" id="editor-title">PDF Text Editor</h2>
-              <p style="color: var(--muted); margin-top: 6px;">Select any text line on the high-resolution render, modify content, or perform bulk Find &amp; Replace across all pages.</p>
+              <p style="color: var(--muted); margin-top: 6px;">Select any text span to edit with true redactions, place custom text boxes anywhere on the page, or run page/global Find &amp; Replace.</p>
             </div>
           </div>
 
@@ -546,10 +693,15 @@
 
           <div id="editor-workspace" class="editor-layout" style="display: none">
             <div class="editor-main">
+              <div class="editor-mode-bar">
+                <button id="add-text-mode-btn" class="btn-sm" type="button" aria-pressed="false">+ Add New Text Box</button>
+                <span class="editor-mode-status" id="editor-mode-status">Mode: Click text spans to edit inline</span>
+              </div>
               <div class="editor-preview-wrap">
                 <div class="page-viewport" id="page-viewport">
                   <img id="page-preview" src="" alt="Page preview render" />
                   <div class="text-layer" id="text-layer"></div>
+                  <div class="overlay-layer" id="overlay-layer"></div>
                 </div>
               </div>
               <div class="page-nav">
@@ -557,10 +709,34 @@
                 <span id="page-indicator">Page 1 of 1</span>
                 <button id="next-page" class="btn-sm" type="button">Next Page &rarr;</button>
               </div>
-              <p class="editor-hint">Click on highlighted text boxes to edit inline. Tab navigation supported.</p>
+              <p class="editor-hint">Click highlighted text spans to edit inline, or enable "+ Add New Text Box" and click anywhere on the page.</p>
             </div>
 
             <aside class="editor-sidebar">
+              <!-- Add New Text Box Panel (shown when mode active) -->
+              <section class="add-text-panel" id="add-text-panel" style="display: none;" aria-labelledby="add-text-title">
+                <h3 id="add-text-title">Add New Text Box</h3>
+                <p class="overlay-coords-hint" id="overlay-coords-hint">Click anywhere on the page preview to pick a position.</p>
+                <div class="form-group">
+                  <label for="overlay-text">Text to Insert</label>
+                  <input type="text" id="overlay-text" placeholder="Enter new text..." autocomplete="off" />
+                </div>
+                <div class="tool-option-grid overlay-controls">
+                  <div class="form-group">
+                    <label for="overlay-size">Font Size (pt)</label>
+                    <input type="number" id="overlay-size" class="tool-input" min="6" max="72" value="14" />
+                  </div>
+                  <div class="form-group">
+                    <label for="overlay-color">Color</label>
+                    <input type="color" id="overlay-color" class="tool-color" value="#000000" />
+                  </div>
+                </div>
+                <div class="overlay-btn-row">
+                  <button class="btn btn-solid" id="add-overlay-btn" disabled type="button">Place Text Box</button>
+                  <button class="btn btn-ghost" id="cancel-overlay-btn" type="button">Done</button>
+                </div>
+              </section>
+
               <h3>Selected Text</h3>
               <div class="form-group">
                 <label for="original-text">Original Document Text</label>
@@ -581,7 +757,7 @@
               <button class="btn btn-solid" id="apply-edit-btn" disabled type="button">Apply Text Edit</button>
 
               <section class="replace-all-panel" aria-labelledby="replace-all-title">
-                <h3 id="replace-all-title">Find &amp; Replace (Global)</h3>
+                <h3 id="replace-all-title">Find &amp; Replace</h3>
                 <div class="form-group">
                   <label for="replace-find-text">Search for text</label>
                   <input
@@ -631,7 +807,7 @@
         </section>
       </div>
 
-      <!-- Stats Footer: 3 Metric Tiles -->
+      <!-- Stats Footer: 3 Honest Architecture Tiles -->
       <footer class="stats">
         <!-- 1. Dual-Pill / Workflow Icon -->
         <div class="stat appear appear--stat" style="--d: 1.12s;">
@@ -650,7 +826,7 @@
             <rect x="13.4" y="2.6" width="7.2" height="18.8" rx="3.6" fill="url(#pillGrad2)"/>
             <rect x="9.2" y="10.9" width="5.6" height="2.2" rx="1.1" fill="#4a4a4a"/>
           </svg>
-          <span>4.2M+ documents processed</span>
+          <span>17 conversion, OCR &amp; security tools</span>
         </div>
 
         <!-- 2. Download Tile Icon -->
@@ -660,7 +836,7 @@
             <path d="M12 7.1v7.4" stroke="#111111" stroke-width="1.85" stroke-linecap="round"/>
             <path d="M8.15 12.35L12 16.2l3.85-3.85" stroke="#111111" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
-          <span>0.18s average engine response</span>
+          <span>Up to 100 MB per upload</span>
         </div>
 
         <!-- 3. Cryptographic Shield / Ephemeral Metric Icon -->
@@ -669,7 +845,7 @@
             <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" fill="none" stroke="#e8e8e8" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
             <path d="M9 12l2 2 4-4" stroke="#34d399" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
-          <span>100% ephemeral — zero storage retention</span>
+          <span>Auto-wiped temp processing &bull; 1-hr session TTL</span>
         </div>
       </footer>
     </div>
@@ -681,41 +857,41 @@
 
       <div class="faq-item">
         <button class="faq-trigger" type="button" aria-expanded="false">
-          How does the zero-storage RAM pipeline work?
+          How does ephemeral container processing work?
           <span class="faq-chevron"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span>
         </button>
         <div class="faq-panel" role="region">
-          <p class="faq-answer">Every uploaded document is processed entirely in volatile RAM — no bytes ever touch persistent disk storage. The conversion engine executes instant in-memory byte transformations using streaming buffers, and all data is immediately garbage-collected upon response delivery. This ensures true zero-persistence document handling.</p>
+          <p class="faq-answer">Each request creates an isolated temporary directory inside the container with a randomized 128-bit session ID. For one-shot conversions (PDF, Office, Image, OCR, Watermark, Redact, and Protect), the temporary directory and all source/output files are immediately deleted as soon as the response finishes.</p>
         </div>
       </div>
 
       <div class="faq-item">
         <button class="faq-trigger" type="button" aria-expanded="false">
-          Is there any document data retention?
+          How long are Live Editor &amp; Organizer sessions kept?
           <span class="faq-chevron"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span>
         </button>
         <div class="faq-panel" role="region">
-          <p class="faq-answer">Absolutely none. DocConvert operates on a 100% ephemeral architecture. Once your converted file is delivered to your browser, all source and output data is automatically purged from memory. There are no databases, no file caches, and no server-side logs that retain document content.</p>
+          <p class="faq-answer">Interactive sessions in the Live PDF Text Editor and Page Organizer stay active while you inspect pages, apply edits, and download revisions. Closing the session (clicking "Open New PDF" or leaving the page) wipes the session directory immediately, and any abandoned session is automatically purged after 1 hour. There is no database or long-term storage.</p>
         </div>
       </div>
 
       <div class="faq-item">
         <button class="faq-trigger" type="button" aria-expanded="false">
-          What is the maximum file capacity?
+          What file validation and limits are enforced?
           <span class="faq-chevron"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span>
         </button>
         <div class="faq-panel" role="region">
-          <p class="faq-answer">Each file upload supports up to 100 MB with real-time streaming progress indication. The engine processes files through an optimized byte-stream pipeline, ensuring consistent performance even for large multi-page documents and high-resolution scanned images.</p>
+          <p class="faq-answer">Uploads are capped at 100 MB per request and checked against strict file-extension allowlists plus magic-byte header verification before any converter runs. Session identifiers are validated against strict hexadecimal patterns to prevent path traversal, and LibreOffice conversions run in isolated temporary profiles with hard timeouts.</p>
         </div>
       </div>
 
       <div class="faq-item">
         <button class="faq-trigger" type="button" aria-expanded="false">
-          Can scanned documents be edited?
+          Can scanned documents be edited or redacted?
           <span class="faq-chevron"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span>
         </button>
         <div class="faq-panel" role="region">
-          <p class="faq-answer">Yes. The Neural OCR engine uses advanced text recognition to extract machine-encoded characters from scanned PDFs and images. You can generate a fully searchable PDF overlay or extract raw plain text. Once OCR text is extracted, it can be further processed through the Live PDF Text Editor for inline modifications.</p>
+          <p class="faq-answer">Yes. Run a scanned PDF through PDF OCR to generate a searchable PDF text layer or extract plain text you can preview and copy inline. For digital or OCR-processed PDFs, both the Live PDF Text Editor and Smart Redact tool use true PyMuPDF redactions to permanently remove underlying text rather than merely covering it.</p>
         </div>
       </div>
     </section>
@@ -725,7 +901,7 @@
       <div class="footer-grid">
         <div class="footer-col">
           <div class="footer-brand-name">DocConvert<span class="logo-suffix">.ai</span></div>
-          <p>High-precision document conversion infrastructure built for speed, privacy, and reliability. Every file processed entirely in volatile memory.</p>
+          <p>Self-hosted document conversion, OCR, editing, and PDF security suite. Files are processed in ephemeral container temp directories and wiped automatically.</p>
           <p style="margin-top: 4px; font-size: 12px; color: #3f3f46;">Open Source &bull; MIT License</p>
         </div>
 
@@ -735,17 +911,17 @@
             <li><a href="#tools">PDF Conversion</a></li>
             <li><a href="#tools">Word &amp; Office</a></li>
             <li><a href="#tools">Image Processing</a></li>
-            <li><a href="#tools">Neural OCR</a></li>
+            <li><a href="#tools">Tesseract OCR</a></li>
           </ul>
         </div>
 
         <div class="footer-col">
           <h4>Privacy &amp; Security</h4>
           <ul class="footer-links">
-            <li><a href="#security-faq">Zero-Storage Policy</a></li>
-            <li><a href="#security-faq">In-Memory Execution</a></li>
+            <li><a href="#security-faq">Ephemeral Temp Wipe</a></li>
+            <li><a href="#security-faq">True PDF Redaction</a></li>
             <li><a href="#security-faq">Magic-Byte Verification</a></li>
-            <li><a href="#trust-row">Ephemeral Architecture</a></li>
+            <li><a href="#trust-row">AES-256 Encryption</a></li>
           </ul>
         </div>
 
@@ -753,7 +929,7 @@
           <h4>Resources</h4>
           <ul class="footer-links">
             <li><a href="https://github.com/shrey123505/Doc-Converter" target="_blank" rel="noopener">GitHub Repository ↗</a></li>
-            <li><a href="#trust-row">System Health</a></li>
+            <li><a href="/health" target="_blank" rel="noopener">Engine Readiness</a></li>
             <li><a href="#top">Back to Top ↑</a></li>
           </ul>
         </div>
@@ -761,7 +937,28 @@
 
       <div class="footer-bottom">
         <span>&copy; 2024–2026 DocConvert.ai — All rights reserved.</span>
-        <span class="footer-build">DocConvert v2.4.0 — High-Precision Document Infrastructure</span>
+        <span class="footer-build">DocConvert v2.5.0 — Ephemeral Document Infrastructure</span>
+      </div>
+
+      <div class="footer-creator">
+        <span class="creator-credit">
+          Crafted &amp; Built by <strong class="creator-name">Shrey Prajapati</strong>
+        </span>
+        <a
+          class="creator-ig"
+          href="https://www.instagram.com/shrey.prajapati__/"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Follow Shrey Prajapati on Instagram"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2.5" y="2.5" width="19" height="19" rx="5.5" />
+            <circle cx="12" cy="12" r="4.2" />
+            <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+          </svg>
+          <span>@shrey.prajapati__</span>
+          <span class="creator-ig-arrow" aria-hidden="true">&nearr;</span>
+        </a>
       </div>
     </footer>
 
@@ -781,13 +978,13 @@
     </div>
 
     <!-- Command Palette Modal (⌘K / Ctrl+K) -->
-    <div id="command-palette" aria-hidden="true">
+    <div id="command-palette" role="dialog" aria-modal="true" aria-label="Command palette" aria-hidden="true">
       <div class="cmd-panel">
         <div class="cmd-input-wrap">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
           </svg>
-          <input class="cmd-input" type="text" placeholder="Type a command or search tools (e.g. OCR, Compress, Delete Pages)..." autocomplete="off" spellcheck="false" />
+          <input class="cmd-input" type="text" placeholder="Search tools or commands (OCR, Watermark, Protect, Editor)..." autocomplete="off" spellcheck="false" />
         </div>
         <div class="cmd-results"></div>
       </div>

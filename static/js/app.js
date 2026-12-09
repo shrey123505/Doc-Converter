@@ -1,6 +1,6 @@
 /* ==========================================================================
    DocConvert.ai — Operational Document Infrastructure & 3D Studio
-   Interactive 3D Engine, Stagger Fallback, and Converter Controls
+   Interactive 3D Engine, Converters, Organizer, Live PDF Editor & Studio Tools
    ========================================================================== */
 
 (function () {
@@ -19,6 +19,9 @@
     "compress-pdf": "/api/convert/compress-pdf",
     "pdf-ocr": "/api/convert/pdf-ocr",
     "image-ocr": "/api/convert/image-ocr",
+    "watermark-pdf": "/api/tools/watermark-pdf",
+    "smart-redact": "/api/tools/smart-redact",
+    "protect-pdf": "/api/tools/protect-pdf",
   };
 
   const DOWNLOAD_NAMES = {
@@ -32,12 +35,19 @@
     "merge-pdf": "merged.pdf",
     "split-pdf": "split_pages.zip",
     "compress-pdf": "compressed.pdf",
-    "pdf-ocr": "ocr_result",
+    "pdf-ocr": "searchable.pdf",
     "image-ocr": "ocr_text.txt",
+    "watermark-pdf": "watermarked.pdf",
+    "smart-redact": "redacted.pdf",
+    "protect-pdf": "protected.pdf",
   };
 
   const MULTI_FILE_TOOLS = new Set(["image-to-pdf", "image-to-ppt", "merge-pdf"]);
+  const IMAGE_QUEUE_TOOLS = new Set(["image-to-pdf", "image-to-ppt"]);
   const MAX_UPLOAD_BYTES = 100 * 1024 * 1024; // 100 MB Limit
+
+  // Shared editor loader reference for Global Drag & Drop context awareness
+  let editorLoaderRef = null;
 
   // Utility: HTML Escaping
   function escapeHTML(value) {
@@ -68,8 +78,8 @@
     if (lower.includes("invalid pdf")) return "Invalid PDF file. Please upload a valid PDF.";
     if (lower.includes("no file")) return "Please choose a file before continuing.";
     if (lower.includes("at least 2")) return "Please add at least two PDF files for this tool.";
-    if (lower.includes("valid")) return "That file type is not supported for this tool.";
     if (lower.includes("session expired")) return "This editing session expired. Please upload the PDF again.";
+    if (lower.includes("incorrect password")) return "Incorrect password for this PDF.";
     return normalized;
   }
 
@@ -110,7 +120,7 @@
     return blob;
   }
 
-  // Asynchronous Upload with Percentage Progress
+  // Asynchronous Upload with Percentage Progress + Response Headers
   function requestBlobWithProgress(url, formData, onProgress) {
     return new Promise((resolve, reject) => {
       const xhr = new XMLHttpRequest();
@@ -126,7 +136,16 @@
       xhr.addEventListener("load", async () => {
         const contentType = xhr.getResponseHeader("Content-Type") || "";
         if (xhr.status >= 200 && xhr.status < 300) {
-          resolve(xhr.response);
+          resolve({
+            blob: xhr.response,
+            headers: {
+              originalSize: Number(xhr.getResponseHeader("X-Original-Size") || 0),
+              compressedSize: Number(xhr.getResponseHeader("X-Compressed-Size") || 0),
+              redactionsCount: Number(xhr.getResponseHeader("X-Redactions-Count") || 0),
+              pagesRedacted: Number(xhr.getResponseHeader("X-Pages-Redacted") || 0),
+              contentType,
+            },
+          });
           return;
         }
 
@@ -187,7 +206,10 @@
 
   function bindDropZone(dropZone, input, onFiles, onInvalid) {
     const openPicker = () => input.click();
-    dropZone.addEventListener("click", openPicker);
+    dropZone.addEventListener("click", (event) => {
+      if (event.target === input) return;
+      openPicker();
+    });
     dropZone.addEventListener("keydown", (event) => {
       if (event.key === "Enter" || event.key === " ") {
         event.preventDefault();
@@ -229,8 +251,24 @@
         input.value = "";
         return;
       }
-      onFiles(selected, "input");
+      if (selected.length) onFiles(selected, "input");
     });
+  }
+
+  function closeRemoteSession(sessionId, useBeacon = false) {
+    if (!sessionId) return;
+    const payload = JSON.stringify({ session_id: sessionId });
+    if (useBeacon && navigator.sendBeacon) {
+      const blob = new Blob([payload], { type: "application/json" });
+      navigator.sendBeacon("/api/editor/close", blob);
+      return;
+    }
+    fetch("/api/editor/close", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: payload,
+      keepalive: true,
+    }).catch(() => {});
   }
 
   /* ==========================================================================
@@ -244,7 +282,6 @@
       }, { once: true });
     });
 
-    // Fallback: After two rAFs, if no animations are active, reveal all elements
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
         let hasActive = false;
@@ -262,16 +299,15 @@
   }
 
   /* ==========================================================================
-     2. 3D Card Tilt & Interactive Spotlight Sheen
+     2. Calm 3D Card Tilt & Interactive Spotlight Sheen
      ========================================================================== */
   function initialize3DCardTilt() {
-    // On touch mobile devices, bypass mouse-tilt to ensure buttery-smooth native scrolling
     if (window.matchMedia && !window.matchMedia("(hover: hover)").matches) {
       return;
     }
 
     const cards = document.querySelectorAll(".tool-card");
-    const maxTilt = 8; // degrees
+    const maxTilt = 2; // subtle, rock-solid degrees
 
     cards.forEach((card) => {
       card.addEventListener("mousemove", (e) => {
@@ -279,21 +315,30 @@
         const x = e.clientX - rect.left;
         const y = e.clientY - rect.top;
 
-        // Set CSS variables for radial specular spotlight
+        // Always keep cursor spotlight sheen
         card.style.setProperty("--mouse-x", `${x}px`);
         card.style.setProperty("--mouse-y", `${y}px`);
 
-        // Calculate 3D tilt
+        // Flatten tilt when files are queued or hovering interactive controls
+        const hasFiles = Boolean(card.querySelector(".drop-zone.has-files"));
+        const overInteractive = Boolean(
+          e.target.closest("input, button, label, select, textarea, .drop-zone, .file-list, .tool-options"),
+        );
+        if (hasFiles || overInteractive) {
+          card.style.transform = "perspective(1000px) rotateX(0deg) rotateY(0deg)";
+          return;
+        }
+
         const centerX = rect.width / 2;
         const centerY = rect.height / 2;
         const rotX = -((y - centerY) / centerY) * maxTilt;
         const rotY = ((x - centerX) / centerX) * maxTilt;
 
-        card.style.transform = `perspective(1000px) rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg) translateZ(8px) scale3d(1.015, 1.015, 1.015)`;
+        card.style.transform = `perspective(1000px) rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg)`;
       });
 
       card.addEventListener("mouseleave", () => {
-        card.style.transform = "perspective(1000px) rotateX(0deg) rotateY(0deg) translateZ(0px) scale3d(1, 1, 1)";
+        card.style.transform = "perspective(1000px) rotateX(0deg) rotateY(0deg)";
       });
     });
   }
@@ -377,7 +422,6 @@
       }
     });
 
-    // Tab switching between Converters and Editor panels
     const switchPanel = (target) => {
       if (!target) return;
       document.querySelectorAll(".nav-pill[data-panel]").forEach((pill) => {
@@ -405,7 +449,14 @@
       });
     });
 
-    // Plain anchor items in the mobile drawer must dismiss it and switch panel if needed
+    // Clicking anywhere on the Live PDF Editor launcher card launches #panel-editor
+    document.querySelectorAll(".tool-card[data-launcher]").forEach((card) => {
+      card.addEventListener("click", (e) => {
+        if (e.target.closest("button")) return;
+        switchPanel(card.dataset.launcher);
+      });
+    });
+
     drawer?.querySelectorAll('a[href]').forEach((link) => {
       link.addEventListener("click", () => {
         const href = link.getAttribute("href") || "";
@@ -448,7 +499,7 @@
       });
 
       if (wideTool) {
-        const haystack = wideTool.textContent.toLowerCase();
+        const haystack = `${wideTool.textContent} ${wideTool.dataset.keywords || ""}`.toLowerCase();
         const show = matchesFilter(wideTool) && (!query || haystack.includes(query));
         wideTool.style.display = show ? "block" : "none";
         if (show) visible += 1;
@@ -469,22 +520,45 @@
   }
 
   /* ==========================================================================
-     5. Converters Pipeline
+     5. Converters & Studio Tools Pipeline
      ========================================================================== */
   function initializeTools() {
     document.querySelectorAll(".tool-card").forEach((card) => {
+      if (card.dataset.launcher) return; // Launcher cards navigate instead of uploading
+
       const tool = card.dataset.tool;
       const dropZone = card.querySelector(".drop-zone");
-      const input = dropZone.querySelector("input");
+      const input = dropZone?.querySelector("input");
       const fileList = card.querySelector(".file-list");
       const convertBtn = card.querySelector(".convert-btn");
       const status = card.querySelector(".status");
-      let files = [];
-      let lastResult = null;
+      if (!dropZone || !input || !convertBtn) return;
 
+      let files = [];
+      let thumbURLs = [];
+      let lastResult = null;
+      let dragSrcIndex = null;
+
+      const isMulti = MULTI_FILE_TOOLS.has(tool);
+      const isImageQueue = IMAGE_QUEUE_TOOLS.has(tool);
       const requiredCount = () => (tool === "merge-pdf" ? 2 : 1);
 
+      const revokeThumbs = () => {
+        thumbURLs.forEach((url) => URL.revokeObjectURL(url));
+        thumbURLs = [];
+      };
+
+      // Update Protect/Unlock button label dynamically
+      if (tool === "protect-pdf") {
+        card.querySelectorAll('input[name="protect-action"]').forEach((radio) => {
+          radio.addEventListener("change", () => {
+            convertBtn.textContent = radio.value === "unlock" ? "Unlock PDF" : "Protect PDF";
+          });
+        });
+      }
+
       const resetTool = () => {
+        revokeThumbs();
         files = [];
         lastResult = null;
         input.value = "";
@@ -492,32 +566,110 @@
         updateUI();
       };
 
-      const renderSuccess = (blob, filename) => {
+      const renderSuccess = (blob, filename, meta = {}) => {
         lastResult = { blob, filename };
+
+        let extraInfoHTML = "";
+        if (tool === "compress-pdf" && meta.originalSize > 0 && meta.compressedSize > 0) {
+          const orig = meta.originalSize;
+          const comp = meta.compressedSize;
+          const pct = Math.round(((orig - comp) / orig) * 100);
+          const summary = pct >= 1
+            ? `${formatBytes(orig)} &rarr; ${formatBytes(comp)} (${pct}% saved)`
+            : `${formatBytes(orig)} &rarr; ${formatBytes(comp)} (Already optimal — minimal further reduction)`;
+          extraInfoHTML = `<div class="compress-stats-line">${summary}</div>`;
+        } else if (tool === "smart-redact") {
+          const count = meta.redactionsCount || 0;
+          const pages = meta.pagesRedacted || 0;
+          extraInfoHTML = `<div class="compress-stats-line">${count > 0
+            ? `Permanently redacted ${count} match${count === 1 ? "" : "es"} across ${pages} page${pages === 1 ? "" : "s"}.`
+            : "No matching PII or terms were detected in this PDF."}</div>`;
+        }
+
+        const ocrPreviewHTML = typeof meta.ocrText === "string"
+          ? `
+            <div class="ocr-preview-box">
+              <pre class="ocr-preview-text">${escapeHTML(meta.ocrText.trim() || "(No text detected)")}</pre>
+            </div>
+          `
+          : "";
+
+        const copyBtnHTML = typeof meta.ocrText === "string"
+          ? `<button type="button" class="btn-sm copy-ocr-text">Copy Text</button>`
+          : "";
+
         setStatusHTML(status, "success", `
           <div style="font-weight: 500; margin-bottom: 6px;">Done! Your download has started.</div>
-          <div style="display: flex; gap: 8px;">
+          ${extraInfoHTML}
+          ${ocrPreviewHTML}
+          <div class="ocr-preview-actions">
+            ${copyBtnHTML}
             <button type="button" class="btn-sm download-again">Download Again</button>
             <button type="button" class="btn-sm convert-another">Convert Another</button>
           </div>
         `);
+
+        status.querySelector(".copy-ocr-text")?.addEventListener("click", async (e) => {
+          const btn = e.currentTarget;
+          try {
+            await navigator.clipboard.writeText(meta.ocrText || "");
+            btn.textContent = "Copied!";
+            window.setTimeout(() => { btn.textContent = "Copy Text"; }, 1800);
+          } catch {
+            btn.textContent = "Copy failed";
+          }
+        });
+
         status.querySelector(".download-again")?.addEventListener("click", () => {
           if (lastResult) triggerDownload(lastResult.blob, lastResult.filename);
         });
         status.querySelector(".convert-another")?.addEventListener("click", resetTool);
       };
 
+      const moveFile = (fromIndex, toIndex) => {
+        if (toIndex < 0 || toIndex >= files.length || fromIndex === toIndex) return;
+        const [moved] = files.splice(fromIndex, 1);
+        files.splice(toIndex, 0, moved);
+        updateUI();
+      };
+
       const updateUI = () => {
+        revokeThumbs();
         dropZone.classList.toggle("has-files", files.length > 0);
-        fileList.innerHTML = files.map((file, index) => `
-          <li class="file-item">
-            <span class="file-name" title="${escapeHTML(file.name)}">
-              ${escapeHTML(file.name)}
-              <small style="display:block; color: var(--muted);">${formatBytes(file.size)}</small>
-            </span>
-            <button type="button" data-i="${index}" class="file-remove" aria-label="Remove ${escapeHTML(file.name)}">&#x2715;</button>
-          </li>
-        `).join("");
+        if (files.length > 0) {
+          card.style.transform = "perspective(1000px) rotateX(0deg) rotateY(0deg)";
+        }
+
+        fileList.innerHTML = files.map((file, index) => {
+          let thumbHTML = "";
+          if (isImageQueue && file.type.startsWith("image/")) {
+            const url = URL.createObjectURL(file);
+            thumbURLs.push(url);
+            thumbHTML = `<img class="file-thumb" src="${url}" alt="" />`;
+          }
+          const reorderHTML = isMulti && files.length > 1
+            ? `
+              <button type="button" data-i="${index}" class="file-move-btn file-move-up" aria-label="Move ${escapeHTML(file.name)} up" ${index === 0 ? "disabled" : ""}>&#8593;</button>
+              <button type="button" data-i="${index}" class="file-move-btn file-move-down" aria-label="Move ${escapeHTML(file.name)} down" ${index === files.length - 1 ? "disabled" : ""}>&#8595;</button>
+            `
+            : "";
+
+          return `
+            <li class="file-item" ${isMulti ? 'draggable="true"' : ""} data-index="${index}">
+              <div class="file-item-meta">
+                ${thumbHTML}
+                <span class="file-name" title="${escapeHTML(file.name)}">
+                  ${escapeHTML(file.name)}
+                  <small style="display:block; color: var(--muted);">${formatBytes(file.size)}</small>
+                </span>
+              </div>
+              <div class="file-actions">
+                ${reorderHTML}
+                <button type="button" data-i="${index}" class="file-remove" aria-label="Remove ${escapeHTML(file.name)}">&#x2715;</button>
+              </div>
+            </li>
+          `;
+        }).join("");
 
         fileList.querySelectorAll(".file-remove").forEach((button) => {
           button.addEventListener("click", (event) => {
@@ -528,6 +680,54 @@
           });
         });
 
+        fileList.querySelectorAll(".file-move-up").forEach((button) => {
+          button.addEventListener("click", (event) => {
+            event.stopPropagation();
+            const idx = Number(button.dataset.i);
+            moveFile(idx, idx - 1);
+          });
+        });
+
+        fileList.querySelectorAll(".file-move-down").forEach((button) => {
+          button.addEventListener("click", (event) => {
+            event.stopPropagation();
+            const idx = Number(button.dataset.i);
+            moveFile(idx, idx + 1);
+          });
+        });
+
+        if (isMulti) {
+          fileList.querySelectorAll(".file-item").forEach((item) => {
+            item.addEventListener("dragstart", (event) => {
+              dragSrcIndex = Number(item.dataset.index);
+              item.classList.add("dragging");
+              event.dataTransfer.effectAllowed = "move";
+            });
+            item.addEventListener("dragend", () => {
+              item.classList.remove("dragging");
+              fileList.querySelectorAll(".file-item").forEach((el) => el.classList.remove("drag-over"));
+              dragSrcIndex = null;
+            });
+            item.addEventListener("dragover", (event) => {
+              event.preventDefault();
+              event.dataTransfer.dropEffect = "move";
+              item.classList.add("drag-over");
+            });
+            item.addEventListener("dragleave", () => {
+              item.classList.remove("drag-over");
+            });
+            item.addEventListener("drop", (event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              item.classList.remove("drag-over");
+              const targetIndex = Number(item.dataset.index);
+              if (dragSrcIndex !== null && dragSrcIndex !== targetIndex) {
+                moveFile(dragSrcIndex, targetIndex);
+              }
+            });
+          });
+        }
+
         convertBtn.disabled = files.length < requiredCount();
       };
 
@@ -535,10 +735,11 @@
         dropZone,
         input,
         (incomingFiles, source) => {
-          files = dropZone.dataset.multiple === "true" && source === "drop"
-            ? [...files, ...incomingFiles]
-            : incomingFiles.slice(0, 1);
-          if (dropZone.dataset.multiple === "true" && source === "input") files = incomingFiles;
+          if (dropZone.dataset.multiple === "true") {
+            files = source === "drop" ? [...files, ...incomingFiles] : incomingFiles;
+          } else {
+            files = incomingFiles.slice(0, 1);
+          }
           lastResult = null;
           setStatus(status, "", "");
           updateUI();
@@ -560,27 +761,81 @@
           return;
         }
 
-        setStatus(status, "loading", "Uploading files to memory...", 0);
-        convertBtn.disabled = true;
-
         const formData = new FormData();
-        const multi = MULTI_FILE_TOOLS.has(tool);
-        files.forEach((file) => formData.append(multi ? "files" : "file", file));
+        files.forEach((file) => formData.append(isMulti ? "files" : "file", file));
+
+        let downloadName = DOWNLOAD_NAMES[tool];
+        let expectOcrText = tool === "image-ocr";
 
         if (tool === "pdf-ocr") {
           const mode = card.querySelector('input[name="pdf-ocr-mode"]:checked')?.value || "pdf";
           formData.append("mode", mode);
+          downloadName = mode === "text" ? "ocr_text.txt" : "searchable.pdf";
+          expectOcrText = mode === "text";
+        } else if (tool === "compress-pdf") {
+          const preset = card.querySelector(".compress-preset")?.value || "balanced";
+          formData.append("preset", preset);
+        } else if (tool === "split-pdf") {
+          const rangeVal = (card.querySelector(".split-range-input")?.value || "").trim();
+          const outMode = card.querySelector('input[name="split-output-mode"]:checked')?.value || "pdf";
+          if (rangeVal) {
+            formData.append("page_range", rangeVal);
+            formData.append("output_mode", outMode);
+            downloadName = outMode === "zip" ? "split_pages.zip" : "extracted_pages.pdf";
+          } else {
+            downloadName = "split_pages.zip";
+          }
+        } else if (tool === "watermark-pdf") {
+          const wmText = (card.querySelector(".wm-text")?.value || "").trim();
+          if (!wmText) {
+            setStatus(status, "error", "Please enter watermark text.");
+            return;
+          }
+          formData.append("text", wmText);
+          formData.append("opacity", card.querySelector(".wm-opacity")?.value || "0.25");
+          formData.append("angle", card.querySelector(".wm-angle")?.value || "45");
+          formData.append("font_size", card.querySelector(".wm-size")?.value || "48");
+          formData.append("color", card.querySelector(".wm-color")?.value || "#888888");
+        } else if (tool === "smart-redact") {
+          const emails = card.querySelector(".redact-emails")?.checked ?? true;
+          const phones = card.querySelector(".redact-phones")?.checked ?? true;
+          const cards = card.querySelector(".redact-cards")?.checked ?? true;
+          const terms = (card.querySelector(".redact-terms")?.value || "").trim();
+          if (!emails && !phones && !cards && !terms) {
+            setStatus(status, "error", "Select at least one PII detector or enter custom terms.");
+            return;
+          }
+          formData.append("redact_emails", emails ? "true" : "false");
+          formData.append("redact_phones", phones ? "true" : "false");
+          formData.append("redact_cards", cards ? "true" : "false");
+          formData.append("custom_terms", terms);
+        } else if (tool === "protect-pdf") {
+          const action = card.querySelector('input[name="protect-action"]:checked')?.value || "protect";
+          const password = card.querySelector(".protect-password")?.value || "";
+          if (!password) {
+            setStatus(status, "error", "Please enter a password.");
+            return;
+          }
+          formData.append("action", action);
+          formData.append("password", password);
+          downloadName = action === "unlock" ? "unlocked.pdf" : "protected.pdf";
         }
 
+        setStatus(status, "loading", "Uploading file...", 0);
+        convertBtn.disabled = true;
+
         try {
-          const blob = await requestBlobWithProgress(API[tool], formData, (progress) => {
-            setStatus(status, "loading", progress < 100 ? `Streaming upload (${progress}%)...` : "Processing on operational engine...", progress);
+          const { blob, headers } = await requestBlobWithProgress(API[tool], formData, (progress) => {
+            setStatus(status, "loading", progress < 100 ? `Uploading (${progress}%)...` : "Processing document...", progress);
           });
 
-          let name = DOWNLOAD_NAMES[tool];
-          if (tool === "pdf-ocr") name = formData.get("mode") === "text" ? "ocr_text.txt" : "searchable.pdf";
-          triggerDownload(blob, name);
-          renderSuccess(blob, name);
+          const meta = { ...headers };
+          if (expectOcrText) {
+            meta.ocrText = await blob.text();
+          }
+
+          triggerDownload(blob, downloadName);
+          renderSuccess(blob, downloadName, meta);
         } catch (err) {
           setStatus(status, "error", friendlyError(err.message, "Engine processing failed. Please check your document."));
         } finally {
@@ -591,12 +846,14 @@
   }
 
   /* ==========================================================================
-     6. Delete PDF Pages Tool
+     6. Full Page Organizer & Delete PDF Pages Studio
      ========================================================================== */
   function initializeDeletePages() {
     let deleteSession = null;
-    let deletePageCount = 0;
-    let deleteSelected = new Set();
+    let pageOrder = []; // Ordered list of original 1-based page numbers
+    let pageRotations = {}; // Map of original page number -> degrees (0, 90, 180, 270)
+    let deleteSelected = new Set(); // Selected original 1-based page numbers
+    let dragSrcPage = null;
 
     const deleteDrop = document.getElementById("delete-drop");
     const deleteInput = document.getElementById("delete-input");
@@ -606,18 +863,136 @@
     const deleteUploadStatus = document.getElementById("delete-upload-status");
     const deleteStatus = document.getElementById("delete-status");
     const deleteRunBtn = document.getElementById("delete-run-btn");
+    const extractBtn = document.getElementById("organize-extract-btn");
+    const saveOrgBtn = document.getElementById("organize-save-btn");
     const deleteCountLabel = document.getElementById("delete-count-label");
 
     function updateDeleteUI() {
-      deleteCountLabel.textContent = `${deleteSelected.size} page${deleteSelected.size !== 1 ? "s" : ""} marked for deletion`;
-      deleteRunBtn.disabled = deleteSelected.size === 0;
+      deleteCountLabel.textContent = `${deleteSelected.size} page${deleteSelected.size !== 1 ? "s" : ""} selected`;
+      deleteRunBtn.disabled = deleteSelected.size === 0 || deleteSelected.size >= pageOrder.length;
+      if (extractBtn) extractBtn.disabled = deleteSelected.size === 0;
+
       deleteGrid.querySelectorAll(".page-thumb").forEach((el) => {
         const page = Number(el.dataset.page);
         el.classList.toggle("selected", deleteSelected.has(page));
       });
     }
 
+    function renderOrganizerGrid(cacheBust) {
+      deleteGrid.innerHTML = "";
+      pageOrder.forEach((origPage, idx) => {
+        const rot = pageRotations[origPage] || 0;
+        const div = document.createElement("div");
+        div.className = "page-thumb is-loading";
+        div.dataset.page = String(origPage);
+        div.draggable = true;
+        div.tabIndex = 0;
+        div.setAttribute("role", "button");
+        div.setAttribute("aria-label", `Select page ${origPage}`);
+
+        const rotBadge = rot ? `<span class="thumb-rot-badge">${rot}&deg;</span>` : "";
+
+        div.innerHTML = `
+          <div class="thumb-img-wrap">
+            <img src="/api/preview/${deleteSession}/${origPage}?t=${cacheBust}" alt="Page ${origPage}" loading="lazy" style="transform: rotate(${rot}deg);">
+            <span class="thumb-label">Page ${origPage}</span>
+            ${rotBadge}
+          </div>
+          <div class="thumb-controls">
+            <button type="button" class="thumb-btn thumb-left" aria-label="Move page ${origPage} left" ${idx === 0 ? "disabled" : ""}>&larr;</button>
+            <button type="button" class="thumb-btn thumb-rotate" aria-label="Rotate page ${origPage} 90 degrees">&#x21bb;</button>
+            <button type="button" class="thumb-btn thumb-right" aria-label="Move page ${origPage} right" ${idx === pageOrder.length - 1 ? "disabled" : ""}>&rarr;</button>
+          </div>
+        `;
+
+        const img = div.querySelector("img");
+        const markLoaded = () => {
+          div.classList.remove("is-loading");
+          div.classList.add("is-loaded");
+        };
+        if (img.complete && img.naturalWidth > 0) {
+          markLoaded();
+        } else {
+          img.addEventListener("load", markLoaded, { once: true });
+          img.addEventListener("error", markLoaded, { once: true });
+        }
+
+        const toggle = () => {
+          if (deleteSelected.has(origPage)) deleteSelected.delete(origPage);
+          else deleteSelected.add(origPage);
+          updateDeleteUI();
+        };
+
+        div.querySelector(".thumb-img-wrap")?.addEventListener("click", toggle);
+        div.addEventListener("keydown", (event) => {
+          if (event.target !== div) return;
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            toggle();
+          }
+        });
+
+        div.querySelector(".thumb-rotate")?.addEventListener("click", (event) => {
+          event.stopPropagation();
+          pageRotations[origPage] = ((pageRotations[origPage] || 0) + 90) % 360;
+          renderOrganizerGrid(cacheBust);
+        });
+
+        div.querySelector(".thumb-left")?.addEventListener("click", (event) => {
+          event.stopPropagation();
+          if (idx > 0) {
+            [pageOrder[idx - 1], pageOrder[idx]] = [pageOrder[idx], pageOrder[idx - 1]];
+            renderOrganizerGrid(cacheBust);
+          }
+        });
+
+        div.querySelector(".thumb-right")?.addEventListener("click", (event) => {
+          event.stopPropagation();
+          if (idx < pageOrder.length - 1) {
+            [pageOrder[idx + 1], pageOrder[idx]] = [pageOrder[idx], pageOrder[idx + 1]];
+            renderOrganizerGrid(cacheBust);
+          }
+        });
+
+        // Drag-and-drop reorder
+        div.addEventListener("dragstart", (event) => {
+          dragSrcPage = origPage;
+          event.dataTransfer.effectAllowed = "move";
+        });
+        div.addEventListener("dragover", (event) => {
+          event.preventDefault();
+          div.classList.add("drag-over");
+        });
+        div.addEventListener("dragleave", () => {
+          div.classList.remove("drag-over");
+        });
+        div.addEventListener("drop", (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          div.classList.remove("drag-over");
+          if (dragSrcPage === null || dragSrcPage === origPage) return;
+          const fromIdx = pageOrder.indexOf(dragSrcPage);
+          const toIdx = pageOrder.indexOf(origPage);
+          if (fromIdx !== -1 && toIdx !== -1) {
+            const [moved] = pageOrder.splice(fromIdx, 1);
+            pageOrder.splice(toIdx, 0, moved);
+            renderOrganizerGrid(cacheBust);
+          }
+          dragSrcPage = null;
+        });
+
+        deleteGrid.appendChild(div);
+      });
+
+      updateDeleteUI();
+    }
+
     async function loadDeletePages(file) {
+      if (deleteSession) {
+        closeRemoteSession(deleteSession);
+        deleteSession = null;
+      }
+
       setStatus(deleteUploadStatus, "loading", "Analyzing and rendering page thumbnails...");
       setStatus(deleteStatus, "", "");
 
@@ -630,41 +1005,59 @@
         if (!res.ok) throw new Error(data.error);
 
         deleteSession = data.session_id;
-        deletePageCount = data.page_count;
+        pageOrder = Array.from({ length: data.page_count }, (_, i) => i + 1);
+        pageRotations = {};
         deleteSelected = new Set();
         deleteUpload.style.display = "none";
         deleteWorkspace.style.display = "block";
         setStatus(deleteUploadStatus, "", "");
 
-        deleteGrid.innerHTML = "";
-        for (let page = 1; page <= deletePageCount; page += 1) {
-          const div = document.createElement("div");
-          div.className = "page-thumb";
-          div.dataset.page = page;
-          div.tabIndex = 0;
-          div.role = "button";
-          div.setAttribute("aria-label", `Mark page ${page} for deletion`);
-          div.innerHTML = `
-            <img src="/api/preview/${deleteSession}/${page}?t=${Date.now()}" alt="Page ${page}" loading="lazy">
-            <span class="thumb-label">Page ${page}</span>`;
-          const toggle = () => {
-            if (deleteSelected.has(page)) deleteSelected.delete(page);
-            else deleteSelected.add(page);
-            updateDeleteUI();
-          };
-          div.addEventListener("click", toggle);
-          div.addEventListener("keydown", (event) => {
-            if (event.key === "Enter" || event.key === " ") {
-              event.preventDefault();
-              toggle();
-            }
-          });
-          deleteGrid.appendChild(div);
-        }
-
-        updateDeleteUI();
+        renderOrganizerGrid(Date.now());
       } catch (err) {
         setStatus(deleteUploadStatus, "error", friendlyError(err.message, "Unable to load this PDF."));
+      }
+    }
+
+    async function runOrganizeRequest(targetOrder, filename, successMsg) {
+      if (!targetOrder.length) {
+        setStatus(deleteStatus, "error", "Keep at least one page in the document.");
+        return;
+      }
+      setStatus(deleteStatus, "loading", "Building organized PDF...");
+      deleteRunBtn.disabled = true;
+      if (extractBtn) extractBtn.disabled = true;
+      if (saveOrgBtn) saveOrgBtn.disabled = true;
+
+      try {
+        const res = await fetch("/api/tools/organize-pdf", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            session_id: deleteSession,
+            page_order: targetOrder,
+            rotations: pageRotations,
+            filename,
+          }),
+        });
+
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({ error: "Organize failed" }));
+          throw new Error(err.error);
+        }
+
+        await downloadBlob(res, filename);
+        setStatusHTML(deleteStatus, "success", `
+          <div style="font-weight:500; margin-bottom: 6px;">${escapeHTML(successMsg)}</div>
+          <button type="button" class="btn-sm" id="delete-another">Upload Another PDF</button>
+        `);
+        document.getElementById("delete-another")?.addEventListener("click", () => {
+          document.getElementById("delete-reset-btn")?.click();
+        });
+      } catch (err) {
+        setStatus(deleteStatus, "error", friendlyError(err.message, "Could not organize this PDF."));
+      } finally {
+        if (saveOrgBtn) saveOrgBtn.disabled = false;
+        updateDeleteUI();
       }
     }
 
@@ -678,7 +1071,7 @@
     );
 
     document.getElementById("delete-select-all")?.addEventListener("click", () => {
-      for (let page = 1; page <= deletePageCount; page += 1) deleteSelected.add(page);
+      pageOrder.forEach((p) => deleteSelected.add(p));
       updateDeleteUI();
     });
 
@@ -690,6 +1083,19 @@
     deleteRunBtn?.addEventListener("click", async () => {
       if (!deleteSelected.size) {
         setStatus(deleteStatus, "error", "Select at least one page to delete.");
+        return;
+      }
+      const remaining = pageOrder.filter((p) => !deleteSelected.has(p));
+      if (!remaining.length) {
+        setStatus(deleteStatus, "error", "Cannot delete all pages. Keep at least one page.");
+        return;
+      }
+
+      const hasRotations = Object.values(pageRotations).some((deg) => deg && deg % 360 !== 0);
+      const isReordered = pageOrder.some((p, i) => p !== i + 1);
+
+      if (hasRotations || isReordered) {
+        await runOrganizeRequest(remaining, "cleaned.pdf", "Selected pages removed with your order & rotations applied.");
         return;
       }
 
@@ -709,28 +1115,47 @@
         }
 
         await downloadBlob(res, "cleaned.pdf");
+        deleteSession = null; // /api/tools/delete-pages cleans up session
         setStatusHTML(deleteStatus, "success", `
           <div style="font-weight:500; margin-bottom: 6px;">Pages removed. Your download has started.</div>
           <button type="button" class="btn-sm" id="delete-another">Upload Another PDF</button>
         `);
         document.getElementById("delete-another")?.addEventListener("click", () => {
-          document.getElementById("delete-reset-btn").click();
+          document.getElementById("delete-reset-btn")?.click();
         });
       } catch (err) {
         setStatus(deleteStatus, "error", friendlyError(err.message, "Could not delete pages from this PDF."));
       } finally {
-        deleteRunBtn.disabled = deleteSelected.size === 0;
+        updateDeleteUI();
       }
     });
 
+    extractBtn?.addEventListener("click", async () => {
+      const selectedInOrder = pageOrder.filter((p) => deleteSelected.has(p));
+      await runOrganizeRequest(selectedInOrder, "extracted_pages.pdf", "Selected pages extracted. Your download has started.");
+    });
+
+    saveOrgBtn?.addEventListener("click", async () => {
+      await runOrganizeRequest([...pageOrder], "organized.pdf", "Reordered and rotated PDF saved. Your download has started.");
+    });
+
     document.getElementById("delete-reset-btn")?.addEventListener("click", () => {
-      deleteSession = null;
+      if (deleteSession) {
+        closeRemoteSession(deleteSession);
+        deleteSession = null;
+      }
+      pageOrder = [];
+      pageRotations = {};
       deleteSelected.clear();
       deleteUpload.style.display = "block";
       deleteWorkspace.style.display = "none";
       deleteInput.value = "";
       setStatus(deleteUploadStatus, "", "");
       setStatus(deleteStatus, "", "");
+    });
+
+    window.addEventListener("pagehide", () => {
+      if (deleteSession) closeRemoteSession(deleteSession, true);
     });
   }
 
@@ -742,15 +1167,20 @@
     let editorPages = [];
     let currentPage = 1;
     let pendingEdits = [];
+    let pendingOverlays = [];
     let selectedSpan = null;
     let editorHasSessionChanges = false;
+    let addTextMode = false;
+    let draftOverlayPos = null; // { page, x, y }
 
     const editorDrop = document.getElementById("editor-drop");
     const editorInput = document.getElementById("editor-file-input");
     const editorUploadArea = document.getElementById("editor-upload-area");
     const editorWorkspace = document.getElementById("editor-workspace");
+    const pageViewport = document.getElementById("page-viewport");
     const pagePreview = document.getElementById("page-preview");
     const textLayer = document.getElementById("text-layer");
+    const overlayLayer = document.getElementById("overlay-layer");
     const pageIndicator = document.getElementById("page-indicator");
     const originalText = document.getElementById("original-text");
     const editText = document.getElementById("edit-text");
@@ -766,7 +1196,82 @@
     const replaceAllBtn = document.getElementById("replace-all-btn");
     const replaceAllStatus = document.getElementById("replace-all-status");
 
+    // Add New Text Box controls
+    const addTextModeBtn = document.getElementById("add-text-mode-btn");
+    const editorModeStatus = document.getElementById("editor-mode-status");
+    const addTextPanel = document.getElementById("add-text-panel");
+    const overlayCoordsHint = document.getElementById("overlay-coords-hint");
+    const overlayTextInput = document.getElementById("overlay-text");
+    const overlaySizeInput = document.getElementById("overlay-size");
+    const overlayColorInput = document.getElementById("overlay-color");
+    const addOverlayBtn = document.getElementById("add-overlay-btn");
+    const cancelOverlayBtn = document.getElementById("cancel-overlay-btn");
+
+    function updateReplaceButtonLabel() {
+      if (!replaceAllBtn) return;
+      replaceAllBtn.textContent = replaceAllPages?.checked
+        ? "Replace Everywhere"
+        : `Replace on Page ${currentPage}`;
+    }
+
+    function setAddTextMode(enabled) {
+      addTextMode = Boolean(enabled);
+      draftOverlayPos = null;
+      addTextModeBtn?.classList.toggle("active", addTextMode);
+      addTextModeBtn?.setAttribute("aria-pressed", addTextMode ? "true" : "false");
+      pageViewport?.classList.toggle("add-text-mode", addTextMode);
+      if (addTextPanel) addTextPanel.style.display = addTextMode ? "flex" : "none";
+      if (editorModeStatus) {
+        editorModeStatus.textContent = addTextMode
+          ? "Mode: Click anywhere on page to place a new text box"
+          : "Mode: Click text spans to edit inline";
+      }
+      if (overlayCoordsHint) {
+        overlayCoordsHint.textContent = "Click anywhere on the page preview to pick a position.";
+      }
+      if (addOverlayBtn) addOverlayBtn.disabled = true;
+      renderOverlayMarkers();
+    }
+
+    function renderOverlayMarkers() {
+      if (!overlayLayer) return;
+      overlayLayer.innerHTML = "";
+      const pageData = editorPages.find((p) => p.page === currentPage);
+      const imgW = pagePreview.clientWidth;
+      const imgH = pagePreview.clientHeight;
+      if (!pageData || !imgW || !imgH) return;
+
+      const sx = imgW / pageData.width;
+      const sy = imgH / pageData.height;
+
+      pendingOverlays
+        .filter((ov) => ov.page === currentPage)
+        .forEach((ov) => {
+          const marker = document.createElement("div");
+          marker.className = "overlay-marker";
+          marker.style.left = `${ov.x * sx}px`;
+          marker.style.top = `${ov.y * sy}px`;
+          marker.style.color = ov.color || "#000000";
+          marker.textContent = ov.text;
+          overlayLayer.appendChild(marker);
+        });
+
+      if (addTextMode && draftOverlayPos && draftOverlayPos.page === currentPage) {
+        const draft = document.createElement("div");
+        draft.className = "overlay-marker draft";
+        draft.style.left = `${draftOverlayPos.x * sx}px`;
+        draft.style.top = `${draftOverlayPos.y * sy}px`;
+        draft.textContent = overlayTextInput?.value.trim() || "New text here";
+        overlayLayer.appendChild(draft);
+      }
+    }
+
     async function loadEditor(file) {
+      if (editorSession) {
+        closeRemoteSession(editorSession);
+        editorSession = null;
+      }
+
       setStatus(editorUploadStatus, "loading", "Analyzing text vectors and rendering viewport...");
 
       const fd = new FormData();
@@ -781,8 +1286,10 @@
         editorPages = data.pages;
         currentPage = 1;
         pendingEdits = [];
+        pendingOverlays = [];
         selectedSpan = null;
         editorHasSessionChanges = false;
+        setAddTextMode(false);
 
         editorUploadArea.style.display = "none";
         editorWorkspace.style.display = "grid";
@@ -797,6 +1304,7 @@
         replaceCaseSensitive.checked = false;
         replaceWholeWord.checked = false;
         applyEditBtn.disabled = true;
+        updateReplaceButtonLabel();
         renderEditList();
         await showEditorPage(1);
       } catch (err) {
@@ -804,12 +1312,15 @@
       }
     }
 
+    editorLoaderRef = loadEditor;
+
     function renderTextSpans() {
       textLayer.innerHTML = "";
       const pageData = editorPages.find((page) => page.page === currentPage);
 
       if (!pageData || !pageData.spans.length) {
-        textLayer.innerHTML = '<p style="color: var(--muted); font-size: 13px; padding: 12px;">No selectable text detected on this page. For scanned pages, use Neural OCR.</p>';
+        textLayer.innerHTML = '<p style="color: var(--muted); font-size: 13px; padding: 12px;">No selectable text detected on this page. Use "+ Add New Text Box" or run PDF OCR first.</p>';
+        renderOverlayMarkers();
         return;
       }
 
@@ -835,9 +1346,12 @@
         });
         textLayer.appendChild(div);
       });
+
+      renderOverlayMarkers();
     }
 
     function selectSpan(span, idx, el) {
+      if (addTextMode) setAddTextMode(false);
       textLayer.querySelectorAll(".text-span").forEach((item) => item.classList.remove("active"));
       el.classList.add("active");
       selectedSpan = { ...span, idx, page: currentPage };
@@ -851,9 +1365,12 @@
     async function showEditorPage(num) {
       currentPage = num;
       selectedSpan = null;
+      draftOverlayPos = null;
       originalText.value = "";
       editText.value = "";
       applyEditBtn.disabled = true;
+      if (addOverlayBtn) addOverlayBtn.disabled = true;
+      updateReplaceButtonLabel();
 
       pagePreview.onload = () => renderTextSpans();
       pagePreview.src = `/api/preview/${editorSession}/${num}?t=${Date.now()}`;
@@ -863,18 +1380,36 @@
     }
 
     function renderEditList() {
-      editList.innerHTML = pendingEdits.map((edit, index) => `
+      const editRows = pendingEdits.map((edit, index) => `
         <li class="edit-item">
-          <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:240px;" title="${escapeHTML(edit.old_text)} &rarr; ${escapeHTML(edit.new_text)}">
+          <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:230px;" title="${escapeHTML(edit.old_text)} &rarr; ${escapeHTML(edit.new_text)}">
             P${edit.page}: <strong>${escapeHTML(edit.old_text)}</strong> &rarr; "${escapeHTML(edit.new_text)}"
           </span>
-          <button type="button" class="btn-sm" data-i="${index}" style="padding:2px 8px; font-size:11px;">Remove</button>
+          <button type="button" class="btn-sm remove-edit-btn" data-i="${index}" style="padding:2px 8px; font-size:11px;">Remove</button>
         </li>`).join("");
 
-      editList.querySelectorAll("button").forEach((button) => {
+      const overlayRows = pendingOverlays.map((ov, index) => `
+        <li class="edit-item">
+          <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:230px;" title="Add text: ${escapeHTML(ov.text)}">
+            P${ov.page} [+Text]: "${escapeHTML(ov.text)}"
+          </span>
+          <button type="button" class="btn-sm remove-overlay-btn" data-i="${index}" style="padding:2px 8px; font-size:11px;">Remove</button>
+        </li>`).join("");
+
+      editList.innerHTML = editRows + overlayRows;
+
+      editList.querySelectorAll(".remove-edit-btn").forEach((button) => {
         button.addEventListener("click", () => {
           pendingEdits.splice(Number(button.dataset.i), 1);
           renderEditList();
+        });
+      });
+
+      editList.querySelectorAll(".remove-overlay-btn").forEach((button) => {
+        button.addEventListener("click", () => {
+          pendingOverlays.splice(Number(button.dataset.i), 1);
+          renderEditList();
+          renderOverlayMarkers();
         });
       });
     }
@@ -891,9 +1426,77 @@
     document.getElementById("prev-page")?.addEventListener("click", () => showEditorPage(currentPage - 1));
     document.getElementById("next-page")?.addEventListener("click", () => showEditorPage(currentPage + 1));
 
+    replaceAllPages?.addEventListener("change", updateReplaceButtonLabel);
+
+    addTextModeBtn?.addEventListener("click", () => {
+      setAddTextMode(!addTextMode);
+    });
+
+    cancelOverlayBtn?.addEventListener("click", () => {
+      setAddTextMode(false);
+    });
+
+    pageViewport?.addEventListener("click", (event) => {
+      if (!addTextMode || !editorSession) return;
+      const pageData = editorPages.find((p) => p.page === currentPage);
+      if (!pageData) return;
+
+      const rect = pagePreview.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+
+      const relX = Math.max(0, Math.min(rect.width, event.clientX - rect.left));
+      const relY = Math.max(0, Math.min(rect.height, event.clientY - rect.top));
+      const pdfX = Number(((relX / rect.width) * pageData.width).toFixed(1));
+      const pdfY = Number(((relY / rect.height) * pageData.height).toFixed(1));
+
+      draftOverlayPos = { page: currentPage, x: pdfX, y: pdfY };
+      if (overlayCoordsHint) {
+        overlayCoordsHint.textContent = `Position selected on Page ${currentPage} (x: ${pdfX}, y: ${pdfY} pt)`;
+      }
+      if (addOverlayBtn) addOverlayBtn.disabled = false;
+      renderOverlayMarkers();
+      overlayTextInput?.focus();
+    });
+
+    overlayTextInput?.addEventListener("input", () => {
+      if (draftOverlayPos) renderOverlayMarkers();
+    });
+
+    addOverlayBtn?.addEventListener("click", () => {
+      if (!draftOverlayPos) {
+        setStatus(editorStatus, "error", "Click on the page preview to pick a position first.");
+        return;
+      }
+      const text = (overlayTextInput?.value || "").trim();
+      if (!text) {
+        setStatus(editorStatus, "error", "Enter text for the new text box.");
+        overlayTextInput?.focus();
+        return;
+      }
+
+      pendingOverlays.push({
+        page: draftOverlayPos.page,
+        x: draftOverlayPos.x,
+        y: draftOverlayPos.y,
+        text,
+        size: Number(overlaySizeInput?.value || 14),
+        color: overlayColorInput?.value || "#000000",
+      });
+
+      if (overlayTextInput) overlayTextInput.value = "";
+      draftOverlayPos = null;
+      if (addOverlayBtn) addOverlayBtn.disabled = true;
+      if (overlayCoordsHint) {
+        overlayCoordsHint.textContent = "Text box queued! Click again to place another or click Done.";
+      }
+      renderEditList();
+      renderOverlayMarkers();
+      setStatus(editorStatus, "success", "Text box queued. Download when finished.");
+    });
+
     replaceAllBtn?.addEventListener("click", async () => {
       if (!editorSession) {
-        setStatus(replaceAllStatus, "error", "Please load a PDF before executing global replace.");
+        setStatus(replaceAllStatus, "error", "Please load a PDF before executing Find & Replace.");
         return;
       }
 
@@ -904,7 +1507,14 @@
         return;
       }
 
-      setStatus(replaceAllStatus, "loading", "Scanning and replacing across all document pages...");
+      const scope = replaceAllPages?.checked ? "all_pages" : "current_page";
+      setStatus(
+        replaceAllStatus,
+        "loading",
+        scope === "all_pages"
+          ? "Scanning and replacing across all document pages..."
+          : `Scanning and replacing on page ${currentPage}...`,
+      );
       replaceAllBtn.disabled = true;
 
       try {
@@ -917,12 +1527,13 @@
             replace_text: replaceWithText.value,
             case_sensitive: replaceCaseSensitive.checked,
             whole_word: replaceWholeWord.checked,
-            scope: "all_pages",
+            scope,
+            page_num: currentPage,
           }),
         });
 
         const data = await res.json();
-        if (!res.ok) throw new Error(data.error || "Global replace failed");
+        if (!res.ok) throw new Error(data.error || "Find & Replace failed");
 
         editorPages = data.pages || editorPages;
         currentPage = Math.min(currentPage, editorPages.length || 1);
@@ -941,7 +1552,7 @@
           data.matches_replaced ? "success" : "error",
           data.matches_replaced
             ? `${data.matches_replaced} ${matchWord} replaced across ${data.pages_changed} ${pageWord}.`
-            : "Target text was not found in the document.",
+            : "Target text was not found in the selected scope.",
         );
       } catch (err) {
         setStatus(replaceAllStatus, "error", friendlyError(err.message, "Could not replace text."));
@@ -965,6 +1576,9 @@
         old_text: selectedSpan.text,
         new_text: newText,
         size: selectedSpan.size,
+        flags: selectedSpan.flags,
+        font: selectedSpan.font,
+        color: selectedSpan.color,
       });
 
       const pageData = editorPages.find((page) => page.page === selectedSpan.page);
@@ -980,8 +1594,8 @@
     });
 
     document.getElementById("save-pdf-btn")?.addEventListener("click", async () => {
-      if (!pendingEdits.length && !editorHasSessionChanges) {
-        setStatus(editorStatus, "error", "No edits queued. Select text or use Find & Replace first.");
+      if (!pendingEdits.length && !pendingOverlays.length && !editorHasSessionChanges) {
+        setStatus(editorStatus, "error", "No edits queued. Select text, add a text box, or use Find & Replace first.");
         return;
       }
 
@@ -993,12 +1607,19 @@
           bbox: edit.bbox,
           new_text: edit.new_text,
           size: edit.size,
+          flags: edit.flags,
+          font: edit.font,
+          color: edit.color,
         }));
 
         const res = await fetch("/api/editor/save", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ session_id: editorSession, edits }),
+          body: JSON.stringify({
+            session_id: editorSession,
+            edits,
+            overlays: pendingOverlays,
+          }),
         });
 
         if (!res.ok) {
@@ -1007,18 +1628,23 @@
         }
 
         await downloadBlob(res, "edited.pdf");
-        setStatus(editorStatus, "success", "PDF generated and downloaded successfully.");
+        setStatus(editorStatus, "success", "PDF downloaded. Your session stays active for further edits.");
       } catch (err) {
         setStatus(editorStatus, "error", friendlyError(err.message, "Failed to compile edited PDF."));
       }
     });
 
     document.getElementById("new-pdf-btn")?.addEventListener("click", () => {
-      editorSession = null;
+      if (editorSession) {
+        closeRemoteSession(editorSession);
+        editorSession = null;
+      }
       editorPages = [];
       pendingEdits = [];
+      pendingOverlays = [];
       selectedSpan = null;
       editorHasSessionChanges = false;
+      setAddTextMode(false);
       editorUploadArea.style.display = "block";
       editorWorkspace.style.display = "none";
       editorInput.value = "";
@@ -1027,52 +1653,54 @@
       setStatus(replaceAllStatus, "", "");
     });
 
+    window.addEventListener("pagehide", () => {
+      if (editorSession) closeRemoteSession(editorSession, true);
+    });
+
     window.addEventListener("resize", () => {
       if (editorSession && pagePreview.complete) renderTextSpans();
     });
   }
 
   /* ==========================================================================
-     8. Global Drag & Drop Anywhere Overlay
+     8. Global Drag & Drop Anywhere Overlay (Editor Context-Aware)
      ========================================================================== */
   function initializeGlobalDragDrop() {
-    const overlay = document.getElementById('global-drop-overlay');
+    const overlay = document.getElementById("global-drop-overlay");
     if (!overlay) return;
 
     let dragCounter = 0;
 
     const EXTENSION_MAP = {
-      pdf: 'pdf-to-docx',
-      doc: 'word-to-pdf',
-      docx: 'word-to-pdf',
-      ppt: 'ppt-to-pdf',
-      pptx: 'ppt-to-pdf',
-      png: 'image-to-pdf',
-      jpg: 'image-to-pdf',
-      jpeg: 'image-to-pdf',
-      webp: 'image-to-pdf',
-      bmp: 'image-to-pdf',
+      pdf: "pdf-to-docx",
+      doc: "word-to-pdf",
+      docx: "word-to-pdf",
+      ppt: "ppt-to-pdf",
+      pptx: "ppt-to-pdf",
+      png: "image-to-pdf",
+      jpg: "image-to-pdf",
+      jpeg: "image-to-pdf",
+      webp: "image-to-pdf",
+      bmp: "image-to-pdf",
     };
 
-    const showOverlay = () => {
-      overlay.classList.add('visible');
-    };
+    const showOverlay = () => overlay.classList.add("visible");
+    const hideOverlay = () => overlay.classList.remove("visible");
 
-    const hideOverlay = () => {
-      overlay.classList.remove('visible');
-    };
-
-    document.addEventListener('dragenter', (e) => {
+    document.addEventListener("dragenter", (e) => {
+      if (!e.dataTransfer || ![...e.dataTransfer.types].includes("Files")) return;
       e.preventDefault();
       dragCounter++;
       if (dragCounter === 1) showOverlay();
     });
 
-    document.addEventListener('dragover', (e) => {
+    document.addEventListener("dragover", (e) => {
+      if (!e.dataTransfer || ![...e.dataTransfer.types].includes("Files")) return;
       e.preventDefault();
     });
 
-    document.addEventListener('dragleave', (e) => {
+    document.addEventListener("dragleave", (e) => {
+      if (!e.dataTransfer || ![...e.dataTransfer.types].includes("Files")) return;
       e.preventDefault();
       dragCounter--;
       if (dragCounter <= 0) {
@@ -1081,113 +1709,125 @@
       }
     });
 
-    document.addEventListener('drop', (e) => {
+    document.addEventListener("drop", (e) => {
+      if (!e.dataTransfer || !e.dataTransfer.files || !e.dataTransfer.files.length) return;
       e.preventDefault();
       dragCounter = 0;
       hideOverlay();
 
       const files = [...e.dataTransfer.files];
-      if (!files.length) return;
-
       const file = files[0];
-      const ext = file.name.split('.').pop().toLowerCase();
-      const toolId = EXTENSION_MAP[ext];
+      const ext = (file.name.split(".").pop() || "").toLowerCase();
 
+      // Context-aware: if user is viewing #panel-editor and drops a PDF, load directly into Editor
+      const editorPanel = document.getElementById("panel-editor");
+      if (ext === "pdf" && editorPanel && editorPanel.classList.contains("active") && typeof editorLoaderRef === "function") {
+        editorLoaderRef(file);
+        return;
+      }
+
+      const toolId = EXTENSION_MAP[ext];
       if (!toolId) return;
 
-      // Ensure we're on the converter panel
-      const convertPanel = document.getElementById('panel-convert');
-      if (convertPanel && !convertPanel.classList.contains('active')) {
-        document.querySelectorAll('.nav-pill[data-panel]').forEach((pill) => {
-          pill.classList.toggle('active', pill.dataset.panel === 'convert');
+      const convertPanel = document.getElementById("panel-convert");
+      if (convertPanel && !convertPanel.classList.contains("active")) {
+        document.querySelectorAll(".nav-pill[data-panel]").forEach((pill) => {
+          pill.classList.toggle("active", pill.dataset.panel === "convert");
         });
-        document.querySelectorAll('.panel').forEach((panel) => {
-          panel.classList.toggle('active', panel.id === 'panel-convert');
+        document.querySelectorAll(".panel").forEach((panel) => {
+          panel.classList.toggle("active", panel.id === "panel-convert");
         });
       }
 
       const card = document.querySelector(`.tool-card[data-tool="${toolId}"]`);
       if (!card) return;
 
-      // Scroll to card with highlight flash
-      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      card.style.boxShadow = '0 0 0 2px #38bdf8, 0 0 32px rgba(56, 189, 248, 0.3)';
-      setTimeout(() => { card.style.boxShadow = ''; }, 2000);
+      card.scrollIntoView({ behavior: "smooth", block: "center" });
+      card.style.boxShadow = "0 0 0 2px #38bdf8, 0 0 32px rgba(56, 189, 248, 0.3)";
+      setTimeout(() => { card.style.boxShadow = ""; }, 2000);
 
-      // Inject file into the tool's file input
       const input = card.querySelector('input[type="file"]');
       if (input) {
         const dt = new DataTransfer();
         dt.items.add(file);
         input.files = dt.files;
-        input.dispatchEvent(new Event('change', { bubbles: true }));
+        input.dispatchEvent(new Event("change", { bubbles: true }));
       }
     });
 
-    // Prevent overlay's own drag events from bubbling awkwardly
-    overlay.addEventListener('dragover', (e) => e.preventDefault());
-    overlay.addEventListener('drop', (e) => e.preventDefault());
+    overlay.addEventListener("dragover", (e) => e.preventDefault());
+    overlay.addEventListener("drop", (e) => e.preventDefault());
   }
 
   /* ==========================================================================
      9. Command Palette (⌘K / Ctrl+K)
      ========================================================================== */
   function initializeCommandPalette() {
-    const palette = document.getElementById('command-palette');
-    const badge = document.getElementById('cmd-k-badge');
+    const palette = document.getElementById("command-palette");
+    const badge = document.getElementById("cmd-k-badge");
     if (!palette) return;
 
-    const input = palette.querySelector('.cmd-input');
-    const results = palette.querySelector('.cmd-results');
+    const input = palette.querySelector(".cmd-input");
+    const results = palette.querySelector(".cmd-results");
     let activeIndex = -1;
 
     const COMMANDS = [
-      { label: 'PDF to Word (DOCX)', action: () => scrollToTool('pdf-to-docx'), icon: 'doc' },
-      { label: 'Word to PDF', action: () => scrollToTool('word-to-pdf'), icon: 'doc' },
-      { label: 'Compress PDF (Optimize)', action: () => scrollToTool('compress-pdf'), icon: 'compress' },
-      { label: 'Merge Multiple PDFs', action: () => scrollToTool('merge-pdf'), icon: 'merge' },
-      { label: 'Split PDF Pages', action: () => scrollToTool('split-pdf'), icon: 'split' },
-      { label: 'Neural PDF OCR (Searchable PDF / Text)', action: () => scrollToTool('pdf-ocr'), icon: 'ocr' },
-      { label: 'Launch Live PDF Text Editor', action: () => switchToPanel('editor'), icon: 'edit' },
-      { label: 'Organize & Delete PDF Pages', action: () => scrollToSection('delete-pages-tool'), icon: 'trash' },
-      { label: 'View Security Architecture', action: () => scrollToSection('security-faq'), icon: 'shield' },
-      { label: 'Image to PDF', action: () => scrollToTool('image-to-pdf'), icon: 'img' },
-      { label: 'PowerPoint to PDF', action: () => scrollToTool('ppt-to-pdf'), icon: 'doc' },
-      { label: 'PDF to PowerPoint', action: () => scrollToTool('pdf-to-ppt'), icon: 'doc' },
-      { label: 'PDF to Images (PNG)', action: () => scrollToTool('pdf-to-images'), icon: 'img' },
-      { label: 'Image to PowerPoint', action: () => scrollToTool('image-to-ppt'), icon: 'img' },
-      { label: 'Image OCR (Extract Text)', action: () => scrollToTool('image-ocr'), icon: 'ocr' },
+      { label: "PDF to Word (DOCX)", keywords: "pdf docx word convert office editable", action: () => scrollToTool("pdf-to-docx"), icon: "doc" },
+      { label: "Word to PDF", keywords: "word doc docx pdf convert office", action: () => scrollToTool("word-to-pdf"), icon: "doc" },
+      { label: "Compress PDF (Optimize)", keywords: "compress shrink optimize reduce size preset", action: () => scrollToTool("compress-pdf"), icon: "compress" },
+      { label: "Merge Multiple PDFs", keywords: "merge combine join concatenate reorder pdf", action: () => scrollToTool("merge-pdf"), icon: "merge" },
+      { label: "Split PDF Pages", keywords: "split extract range pages zip separate pdf", action: () => scrollToTool("split-pdf"), icon: "split" },
+      { label: "PDF OCR (Searchable PDF / Text)", keywords: "ocr tesseract scan searchable pdf text extract", action: () => scrollToTool("pdf-ocr"), icon: "ocr" },
+      { label: "Launch Live PDF Text Editor", keywords: "pdf editor text editor inline edit find replace text box", action: () => switchToPanel("editor"), icon: "edit" },
+      { label: "Watermark PDF", keywords: "watermark stamp confidential draft text overlay pdf", action: () => scrollToTool("watermark-pdf"), icon: "doc" },
+      { label: "Smart Redact PDF (PII Scrub)", keywords: "redact pii privacy email phone credit card sanitize black out", action: () => scrollToTool("smart-redact"), icon: "shield" },
+      { label: "Protect / Unlock PDF (AES-256)", keywords: "protect encrypt lock unlock decrypt password security aes", action: () => scrollToTool("protect-pdf"), icon: "shield" },
+      { label: "Organize, Rotate & Delete PDF Pages", keywords: "organize rotate reorder extract delete remove pages thumbnails", action: () => scrollToSection("delete-pages-tool"), icon: "trash" },
+      { label: "View Security Architecture", keywords: "security privacy faq ephemeral storage wipe", action: () => scrollToSection("security-faq"), icon: "shield" },
+      { label: "Image to PDF", keywords: "image jpg png webp photos scans pdf reorder", action: () => scrollToTool("image-to-pdf"), icon: "img" },
+      { label: "PowerPoint to PDF", keywords: "powerpoint ppt pptx slides deck pdf", action: () => scrollToTool("ppt-to-pdf"), icon: "doc" },
+      { label: "PDF to PowerPoint", keywords: "pdf powerpoint ppt pptx slides deck", action: () => scrollToTool("pdf-to-ppt"), icon: "doc" },
+      { label: "PDF to Images (PNG)", keywords: "pdf images png export zip raster", action: () => scrollToTool("pdf-to-images"), icon: "img" },
+      { label: "Image to PowerPoint", keywords: "image powerpoint pptx slideshow gallery reorder", action: () => scrollToTool("image-to-ppt"), icon: "img" },
+      { label: "Image OCR (Extract Text)", keywords: "image ocr text scan photo copy", action: () => scrollToTool("image-ocr"), icon: "ocr" },
     ];
 
     function scrollToTool(toolId) {
-      const convertPanel = document.getElementById('panel-convert');
-      if (convertPanel && !convertPanel.classList.contains('active')) {
-        document.querySelectorAll('.nav-pill[data-panel]').forEach((p) => p.classList.toggle('active', p.dataset.panel === 'convert'));
-        document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('active', p.id === 'panel-convert'));
+      const convertPanel = document.getElementById("panel-convert");
+      if (convertPanel && !convertPanel.classList.contains("active")) {
+        document.querySelectorAll(".nav-pill[data-panel]").forEach((p) => p.classList.toggle("active", p.dataset.panel === "convert"));
+        document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("active", p.id === "panel-convert"));
       }
+      // Reset category filter to 'all' if the target card is currently hidden
       const card = document.querySelector(`.tool-card[data-tool="${toolId}"]`);
+      if (card && card.style.display === "none") {
+        document.querySelector('.category-btn[data-filter="all"]')?.click();
+      }
       if (card) {
-        card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        card.style.boxShadow = '0 0 0 2px #38bdf8, 0 0 32px rgba(56, 189, 248, 0.3)';
-        setTimeout(() => { card.style.boxShadow = ''; }, 2000);
+        card.scrollIntoView({ behavior: "smooth", block: "center" });
+        card.style.boxShadow = "0 0 0 2px #38bdf8, 0 0 32px rgba(56, 189, 248, 0.3)";
+        setTimeout(() => { card.style.boxShadow = ""; }, 2000);
       }
     }
 
     function switchToPanel(panel) {
-      document.querySelectorAll('.nav-pill[data-panel]').forEach((p) => p.classList.toggle('active', p.dataset.panel === panel));
-      document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('active', p.id === `panel-${panel}`));
+      document.querySelectorAll(".nav-pill[data-panel]").forEach((p) => p.classList.toggle("active", p.dataset.panel === panel));
+      document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("active", p.id === `panel-${panel}`));
       const el = document.getElementById(`panel-${panel}`);
-      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
     }
 
     function scrollToSection(id) {
-      const convertPanel = document.getElementById('panel-convert');
-      if (convertPanel && !convertPanel.classList.contains('active')) {
-        document.querySelectorAll('.nav-pill[data-panel]').forEach((p) => p.classList.toggle('active', p.dataset.panel === 'convert'));
-        document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('active', p.id === 'panel-convert'));
+      const convertPanel = document.getElementById("panel-convert");
+      if (convertPanel && !convertPanel.classList.contains("active")) {
+        document.querySelectorAll(".nav-pill[data-panel]").forEach((p) => p.classList.toggle("active", p.dataset.panel === "convert"));
+        document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("active", p.id === "panel-convert"));
       }
       const el = document.getElementById(id);
-      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (el && el.style.display === "none") {
+        document.querySelector('.category-btn[data-filter="all"]')?.click();
+      }
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
     }
 
     function getIconSVG(type) {
@@ -1206,9 +1846,10 @@
     }
 
     function render(query) {
+      const q = query.toLowerCase();
       const filtered = COMMANDS.filter((cmd) => {
-        const q = query.toLowerCase();
-        return !q || cmd.label.toLowerCase().includes(q);
+        if (!q) return true;
+        return cmd.label.toLowerCase().includes(q) || (cmd.keywords || "").toLowerCase().includes(q);
       });
       activeIndex = filtered.length ? 0 : -1;
 
@@ -1218,15 +1859,15 @@
       }
 
       results.innerHTML = filtered.map((cmd, i) => `
-        <div class="cmd-item${i === 0 ? ' active' : ''}" data-index="${i}">
+        <div class="cmd-item${i === 0 ? " active" : ""}" data-index="${i}" role="option" aria-selected="${i === 0 ? "true" : "false"}">
           <span class="cmd-item-icon">${getIconSVG(cmd.icon)}</span>
           <span>${escapeHTML(cmd.label)}</span>
-          ${i === 0 ? '<span class="cmd-kbd">\u21b5</span>' : ''}
+          ${i === 0 ? '<span class="cmd-kbd">\u21b5</span>' : ""}
         </div>
-      `).join('');
+      `).join("");
 
-      results.querySelectorAll('.cmd-item').forEach((item, idx) => {
-        item.addEventListener('click', () => {
+      results.querySelectorAll(".cmd-item").forEach((item, idx) => {
+        item.addEventListener("click", () => {
           closePalette();
           filtered[idx].action();
         });
@@ -1235,62 +1876,62 @@
 
     function updateActive(items) {
       items.forEach((item, i) => {
-        item.classList.toggle('active', i === activeIndex);
-        if (i === activeIndex) {
-          item.scrollIntoView({ block: 'nearest' });
-          results.querySelectorAll('.cmd-kbd').forEach((k) => k.remove());
-          const kbd = document.createElement('span');
-          kbd.className = 'cmd-kbd';
-          kbd.textContent = '\u21b5';
+        const isCurrent = i === activeIndex;
+        item.classList.toggle("active", isCurrent);
+        item.setAttribute("aria-selected", isCurrent ? "true" : "false");
+        if (isCurrent) {
+          item.scrollIntoView({ block: "nearest" });
+          results.querySelectorAll(".cmd-kbd").forEach((k) => k.remove());
+          const kbd = document.createElement("span");
+          kbd.className = "cmd-kbd";
+          kbd.textContent = "\u21b5";
           item.appendChild(kbd);
         }
       });
     }
 
     function openPalette() {
-      palette.classList.add('visible');
-      input.value = '';
-      render('');
+      palette.classList.add("visible");
+      palette.setAttribute("aria-hidden", "false");
+      input.value = "";
+      render("");
       requestAnimationFrame(() => input.focus());
     }
 
     function closePalette() {
-      palette.classList.remove('visible');
-      input.value = '';
+      palette.classList.remove("visible");
+      palette.setAttribute("aria-hidden", "true");
+      input.value = "";
       activeIndex = -1;
     }
 
-    // Keyboard shortcut: Ctrl+K / Cmd+K
-    window.addEventListener('keydown', (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+    window.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        if (palette.classList.contains('visible')) {
-          closePalette();
-        } else {
-          openPalette();
-        }
+        if (palette.classList.contains("visible")) closePalette();
+        else openPalette();
         return;
       }
 
-      if (!palette.classList.contains('visible')) return;
+      if (!palette.classList.contains("visible")) return;
 
-      if (e.key === 'Escape') {
+      if (e.key === "Escape") {
         closePalette();
         return;
       }
 
-      const items = [...results.querySelectorAll('.cmd-item')];
+      const items = [...results.querySelectorAll(".cmd-item")];
       if (!items.length) return;
 
-      if (e.key === 'ArrowDown') {
+      if (e.key === "ArrowDown") {
         e.preventDefault();
         activeIndex = (activeIndex + 1) % items.length;
         updateActive(items);
-      } else if (e.key === 'ArrowUp') {
+      } else if (e.key === "ArrowUp") {
         e.preventDefault();
         activeIndex = (activeIndex - 1 + items.length) % items.length;
         updateActive(items);
-      } else if (e.key === 'Enter') {
+      } else if (e.key === "Enter") {
         e.preventDefault();
         if (activeIndex >= 0 && items[activeIndex]) {
           items[activeIndex].click();
@@ -1298,41 +1939,48 @@
       }
     });
 
-    input?.addEventListener('input', () => render(input.value.trim()));
+    input?.addEventListener("input", () => render(input.value.trim()));
 
-    // Click backdrop to close
-    palette.addEventListener('click', (e) => {
+    palette.addEventListener("click", (e) => {
       if (e.target === palette) closePalette();
     });
 
-    // Badge click
-    badge?.addEventListener('click', openPalette);
+    badge?.addEventListener("click", openPalette);
   }
 
   /* ==========================================================================
      10. Security FAQ Accordion
      ========================================================================== */
   function initializeFAQAccordion() {
-    document.querySelectorAll('.faq-trigger').forEach((trigger) => {
-      trigger.addEventListener('click', () => {
-        const item = trigger.closest('.faq-item');
+    document.querySelectorAll(".faq-trigger").forEach((trigger) => {
+      trigger.addEventListener("click", () => {
+        const item = trigger.closest(".faq-item");
         if (!item) return;
 
-        const isOpen = item.classList.contains('is-open');
+        const isOpen = item.classList.contains("is-open");
 
-        // Close all siblings
-        item.parentElement.querySelectorAll('.faq-item').forEach((sibling) => {
-          sibling.classList.remove('is-open');
-          sibling.querySelector('.faq-trigger')?.setAttribute('aria-expanded', 'false');
+        item.parentElement.querySelectorAll(".faq-item").forEach((sibling) => {
+          sibling.classList.remove("is-open");
+          sibling.querySelector(".faq-trigger")?.setAttribute("aria-expanded", "false");
         });
 
-        // Toggle current
         if (!isOpen) {
-          item.classList.add('is-open');
-          trigger.setAttribute('aria-expanded', 'true');
+          item.classList.add("is-open");
+          trigger.setAttribute("aria-expanded", "true");
         }
       });
     });
+  }
+
+  /* ==========================================================================
+     11. PWA Service Worker Registration (Network-First)
+     ========================================================================== */
+  function registerServiceWorker() {
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("/service-worker.js").catch(() => {});
+      });
+    }
   }
 
   // Self-initializing sequence
@@ -1346,4 +1994,5 @@
   initializeGlobalDragDrop();
   initializeCommandPalette();
   initializeFAQAccordion();
+  registerServiceWorker();
 })();

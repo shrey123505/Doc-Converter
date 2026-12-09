@@ -1,6 +1,7 @@
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 
@@ -29,12 +30,28 @@ def _word_to_pdf_libreoffice(docx_path: Path, output_path: Path) -> Path:
 
     out_dir = output_path.parent
     out_dir.mkdir(parents=True, exist_ok=True)
+    profile_dir = Path(tempfile.mkdtemp(prefix="lo_word_profile_"))
 
-    subprocess.run(
-        [soffice, "--headless", "--convert-to", "pdf", "--outdir", str(out_dir), str(docx_path)],
-        check=True,
-        capture_output=True,
-    )
+    try:
+        subprocess.run(
+            [
+                soffice,
+                f"-env:UserInstallation={profile_dir.as_uri()}",
+                "--headless",
+                "--convert-to",
+                "pdf",
+                "--outdir",
+                str(out_dir),
+                str(docx_path),
+            ],
+            check=True,
+            capture_output=True,
+            timeout=90,
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise RuntimeError("Word to PDF conversion timed out.") from exc
+    finally:
+        shutil.rmtree(profile_dir, ignore_errors=True)
 
     generated = out_dir / (docx_path.stem + ".pdf")
     if generated != output_path and generated.exists():

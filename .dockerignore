@@ -1,0 +1,11 @@
+.git/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.env
+.env.*
+.aistudio/
+.venv/
+venv/
+tests/
+*.log

@@ -22,8 +22,8 @@ def _require_tesseract():
 
 def ocr_image_to_text(image_path: str | Path) -> str:
     pytesseract = _require_tesseract()
-    img = Image.open(image_path)
-    return pytesseract.image_to_string(img)
+    with Image.open(image_path) as img:
+        return pytesseract.image_to_string(img)
 
 
 def ocr_image_to_text_bytes(image_path: str | Path) -> io.BytesIO:
@@ -39,23 +39,29 @@ def ocr_pdf_to_searchable(pdf_path: str | Path, output_path: str | Path, dpi: in
     doc = fitz.open(pdf_path)
     new_doc = fitz.open()
 
-    for page in doc:
-        if page.get_text().strip():
-            new_doc.insert_pdf(doc, from_page=page.number, to_page=page.number)
-            continue
+    try:
+        for page in doc:
+            if page.get_text().strip():
+                new_doc.insert_pdf(doc, from_page=page.number, to_page=page.number)
+                continue
 
-        pix = page.get_pixmap(dpi=dpi)
-        img = Image.frombytes("RGB", [pix.width, pix.height], pix.samples)
-        ocr_pdf = fitz.open("pdf", pytesseract.image_to_pdf(img))
-        new_doc.insert_pdf(ocr_pdf)
-        ocr_pdf.close()
+            pix = page.get_pixmap(dpi=dpi, alpha=False)
+            img = Image.frombytes("RGB", [pix.width, pix.height], pix.samples)
+            ocr_pdf_bytes = pytesseract.image_to_pdf_or_hocr(img, extension="pdf")
+            ocr_pdf = fitz.open("pdf", ocr_pdf_bytes)
+            try:
+                new_doc.insert_pdf(ocr_pdf)
+            finally:
+                ocr_pdf.close()
 
-    if len(new_doc) == 0:
-        new_doc.insert_pdf(doc)
+        if len(new_doc) == 0:
+            new_doc.insert_pdf(doc)
 
-    new_doc.save(output_path)
-    new_doc.close()
-    doc.close()
+        new_doc.save(output_path)
+    finally:
+        new_doc.close()
+        doc.close()
+
     return Path(output_path)
 
 
@@ -64,13 +70,15 @@ def ocr_pdf_to_text(pdf_path: str | Path) -> str:
     doc = fitz.open(pdf_path)
     parts = []
 
-    for i, page in enumerate(doc):
-        pix = page.get_pixmap(dpi=200)
-        img = Image.frombytes("RGB", [pix.width, pix.height], pix.samples)
-        text = pytesseract.image_to_string(img)
-        parts.append(f"--- Page {i + 1} ---\n{text.strip()}\n")
+    try:
+        for i, page in enumerate(doc):
+            pix = page.get_pixmap(dpi=200, alpha=False)
+            img = Image.frombytes("RGB", [pix.width, pix.height], pix.samples)
+            text = pytesseract.image_to_string(img)
+            parts.append(f"--- Page {i + 1} ---\n{text.strip()}\n")
+    finally:
+        doc.close()
 
-    doc.close()
     return "\n".join(parts)
 
 
